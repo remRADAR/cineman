@@ -110,6 +110,26 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         )
     }
 
+    // Live TV playback telemetry: sample the position ticker once a second and report the
+    // real playback advance. No-op for CinemaOS playback (the coordinator ignores it).
+    val liveTvProgressTracker = remember { com.nuvio.app.features.livetv.streaming.PlaybackProgressTracker() }
+    LaunchedEffect(isLivePlayback) {
+        liveTvProgressTracker.reset()
+        if (!isLivePlayback) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(1_000L)
+            val snapshot = playbackSnapshot
+            val delta = liveTvProgressTracker.onPosition(
+                positionMs = snapshot.positionMs,
+                isPlaying = snapshot.isPlaying,
+                isLoading = snapshot.isLoading,
+            )
+            if (delta != null) {
+                com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onPlaybackProgress(delta)
+            }
+        }
+    }
+
     var desktopOpeningConsumed by remember(activeVideoId ?: parentMetaId, activeSeasonNumber, activeEpisodeNumber) { mutableStateOf(false) }
     val introKey = "${activeVideoId ?: parentMetaId ?: title}:$activeSeasonNumber:$activeEpisodeNumber"
     // Same logo the loading screen shows.

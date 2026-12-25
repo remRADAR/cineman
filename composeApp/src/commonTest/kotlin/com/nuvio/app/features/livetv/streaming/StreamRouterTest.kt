@@ -132,6 +132,73 @@ class StreamRouterTest {
     }
 
     @Test
+    fun recordPlaybackOutcomeFailureInvalidatesCachedRoute() = runTest {
+        var calls = 0
+        var now = 1_000L
+        val store = InMemorySourceHealthStore()
+        val router = StreamRouter(
+            validator = StreamValidator { calls += 1; StreamValidation.Valid(StreamFormat.HLS) },
+            healthStore = store,
+            nowMs = { now },
+            sleep = {},
+        )
+        val sources = listOf(
+            source("https://a.example/primary.m3u8", primary = true),
+            source("https://b.example/alt.m3u8"),
+        )
+        val first = assertIs<RouteResult.Routed>(router.route("ch1", sources))
+        assertEquals("https://a.example/primary.m3u8", first.source.url)
+
+        // Cached: a second selection does not re-probe.
+        val cached = assertIs<RouteResult.Routed>(router.route("ch1", sources))
+        assertTrue(cached.fromCache)
+        assertEquals(1, calls)
+
+        // Real playback failed on the cached source: the cache entry must be dropped.
+        router.recordPlaybackOutcome("https://a.example/primary.m3u8", success = false, atMs = now)
+
+        val afterFailure = assertIs<RouteResult.Routed>(router.route("ch1", sources))
+        assertTrue(!afterFailure.fromCache, "failed source must not be served from cache")
+        assertEquals("https://b.example/alt.m3u8", afterFailure.source.url)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun recordPlaybackOutcomeSuccessMakesRecoveredSourceEligibleAgain() = runTest {
+        var calls = 0
+        var now = 1_000L
+        val store = InMemorySourceHealthStore()
+        val router = StreamRouter(
+            validator = StreamValidator { s ->
+                calls += 1
+                if (s.url.contains("primary")) StreamValidation.Permanent("404")
+                else StreamValidation.Valid(StreamFormat.HLS)
+            },
+            healthStore = store,
+            nowMs = { now },
+            sleep = {},
+        )
+        val sources = listOf(
+            source("https://a.example/primary.m3u8", primary = true),
+            source("https://b.example/alt.m3u8"),
+        )
+        val first = assertIs<RouteResult.Routed>(router.route("ch1", sources))
+        assertEquals("https://b.example/alt.m3u8", first.source.url)
+        assertTrue(store.get("https://a.example/primary.m3u8").permanentlyInvalid)
+
+        // The primary later plays successfully: it must become eligible again.
+        router.recordPlaybackOutcome("https://a.example/primary.m3u8", success = true, atMs = now)
+        assertTrue(!store.get("https://a.example/primary.m3u8").permanentlyInvalid)
+
+        // Routing the primary on its own must now probe it instead of skipping it.
+        val recovered = assertIs<RouteResult.Routed>(
+            router.route("ch2", listOf(source("https://a.example/primary.m3u8", primary = true))),
+        )
+        assertEquals("https://a.example/primary.m3u8", recovered.source.url)
+        assertTrue(!recovered.fromCache)
+    }
+
+    @Test
     fun detectsFormatsFromUrl() {
         assertEquals(StreamFormat.HLS, detectStreamFormat("https://x.example/live/master.m3u8?token=1"))
         assertEquals(StreamFormat.DASH, detectStreamFormat("https://x.example/live/manifest.mpd"))
