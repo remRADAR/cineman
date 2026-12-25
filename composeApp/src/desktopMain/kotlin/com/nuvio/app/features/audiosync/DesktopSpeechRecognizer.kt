@@ -68,30 +68,34 @@ internal object DesktopSharedRecognizer {
     private var users = 0
     private var pendingClose: ScheduledFuture<*>? = null
 
-    fun acquire(): SpeechToText? = synchronized(lock) {
-        pendingClose?.cancel(false)
-        pendingClose = null
-        val current = recognizer ?: run {
-            val files = DesktopAsrModel.recognizerFiles() ?: return null
-            val threads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
-            DesktopSpeechToText(files, threads).also { recognizer = it }
+    fun acquire(): SpeechToText? {
+        return synchronized(lock) {
+            pendingClose?.cancel(false)
+            pendingClose = null
+            val current = recognizer ?: run {
+                val files = DesktopAsrModel.recognizerFiles() ?: return null
+                val threads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+                DesktopSpeechToText(files, threads).also { recognizer = it }
+            }
+            users++
+            current
         }
-        users++
-        current
     }
 
-    fun release() = synchronized(lock) {
-        if (users == 0) return
-        users--
-        if (users > 0) return
-        pendingClose = closer.schedule({
-            synchronized(lock) {
-                if (users == 0) {
-                    recognizer?.close()
-                    recognizer = null
+    fun release() {
+        synchronized(lock) {
+            if (users == 0) return
+            users--
+            if (users > 0) return
+            pendingClose = closer.schedule({
+                synchronized(lock) {
+                    if (users == 0) {
+                        recognizer?.close()
+                        recognizer = null
+                    }
                 }
-            }
-        }, KEEP_AFTER_LAST_USE_MS, TimeUnit.MILLISECONDS)
+            }, KEEP_AFTER_LAST_USE_MS, TimeUnit.MILLISECONDS)
+        }
     }
 }
 

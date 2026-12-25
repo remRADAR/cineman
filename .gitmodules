@@ -2,3 +2,6 @@
 	path = MPVKit
 	url = https://github.com/NuvioMedia/MPVKit.git
 	branch = Nuvio
+[submodule "vendor/quickjs-kt"]
+	path = vendor/quickjs-kt
+	url = https://github.com/dokar3/quickjs-kt.git
