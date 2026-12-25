@@ -168,10 +168,11 @@ class StreamRouterTest {
         var calls = 0
         var now = 1_000L
         val store = InMemorySourceHealthStore()
+        var primaryRecovered = false
         val router = StreamRouter(
             validator = StreamValidator { s ->
                 calls += 1
-                if (s.url.contains("primary")) StreamValidation.Permanent("404")
+                if (s.url.contains("primary") && !primaryRecovered) StreamValidation.Permanent("404")
                 else StreamValidation.Valid(StreamFormat.HLS)
             },
             healthStore = store,
@@ -186,7 +187,9 @@ class StreamRouterTest {
         assertEquals("https://b.example/alt.m3u8", first.source.url)
         assertTrue(store.get("https://a.example/primary.m3u8").permanentlyInvalid)
 
-        // The primary later plays successfully: it must become eligible again.
+        // The provider restores the primary and it plays successfully: it must become
+        // eligible again (a playback success clears the permanent-invalid mark).
+        primaryRecovered = true
         router.recordPlaybackOutcome("https://a.example/primary.m3u8", success = true, atMs = now)
         assertTrue(!store.get("https://a.example/primary.m3u8").permanentlyInvalid)
 

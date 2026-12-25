@@ -22,7 +22,7 @@ class LiveTvPlaybackCoordinator(
     private val telemetry: PlaybackTelemetry,
     private val onReady: (LiveTvChannel, RouteResult.Routed) -> Unit,
     private val onFailed: (LiveTvChannel, String) -> Unit = { _, _ -> },
-    private val nowMs: () -> Long = { 0L },
+    private val nowMs: () -> Long = ::monotonicMs,
 ) {
     private val guard = ZapSessionGuard(scope)
     private var inFlight: Job? = null

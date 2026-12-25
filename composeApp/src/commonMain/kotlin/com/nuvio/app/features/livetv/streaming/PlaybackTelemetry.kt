@@ -54,7 +54,7 @@ data class PlaybackTelemetrySnapshot(
  * out as p50/p95 aggregates, with cold starts reported separately from warm switches.
  */
 class PlaybackTelemetry(
-    private val nowMs: () -> Long = { 0L },
+    private val nowMs: () -> Long = ::monotonicMs,
     private val capacity: Int = 200,
 ) {
     private class Session(

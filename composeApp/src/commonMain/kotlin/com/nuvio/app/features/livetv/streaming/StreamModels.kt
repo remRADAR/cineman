@@ -44,9 +44,12 @@ data class SourceHealth(
     val score: Double
         get() = when {
             permanentlyInvalid -> Double.NEGATIVE_INFINITY
+            // A recent failure (consecutiveFailures > 0) demotes the source below an
+            // untried one, but never marks it permanently invalid: a later success
+            // resets consecutiveFailures and restores it.
+            consecutiveFailures > 0 -> -consecutiveFailures.toDouble()
             successes == 0 && failures == 0 -> 0.0
-            else -> successes.toDouble() / (successes + failures).toDouble() -
-                consecutiveFailures * 0.25
+            else -> successes.toDouble() / (successes + failures).toDouble()
         }
 }
 

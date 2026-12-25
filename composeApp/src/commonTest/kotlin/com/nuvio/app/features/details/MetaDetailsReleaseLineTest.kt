@@ -20,8 +20,9 @@ class MetaDetailsReleaseLineTest {
     )
 
     @Test
-    fun movieShowsYearOnly() {
-        assertEquals("2019", formatMetaReleaseLineForDetails(meta("movie", "2019-07-04")))
+    fun movieShowsFullDate() {
+        // Contract (MetaDetailsReleaseLine.kt): movies show the full localized date.
+        assertEquals("4 Jul 2019", formatMetaReleaseLineForDetails(meta("movie", "2019-07-04")))
     }
 
     @Test

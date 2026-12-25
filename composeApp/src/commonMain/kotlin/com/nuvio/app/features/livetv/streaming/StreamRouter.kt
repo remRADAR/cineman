@@ -20,7 +20,7 @@ class StreamRouter(
     private val validator: StreamValidator,
     private val healthStore: SourceHealthStore = InMemorySourceHealthStore(),
     private val policy: StreamRouterPolicy = StreamRouterPolicy(),
-    private val nowMs: () -> Long = { 0L },
+    private val nowMs: () -> Long = ::monotonicMs,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
     private val jitter: (Long) -> Long = { bound -> if (bound <= 0L) 0L else (nowMs() % (bound + 1)) },
 ) {
@@ -139,8 +139,10 @@ class StreamRouter(
             healthStore.recordSuccess(url, 0L, atMs)
         } else {
             healthStore.recordFailure(url, atMs)
-            routeCache.entries.removeAll { it.value.source.url == url }
         }
+        // Either outcome changes how this source ranks, so any cached decision that
+        // picked it must be re-evaluated on the next selection.
+        routeCache.entries.removeAll { it.value.source.url == url }
     }
 
     fun invalidate(channelId: String) {
