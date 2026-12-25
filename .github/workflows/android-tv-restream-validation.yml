@@ -109,7 +109,9 @@ jobs:
           fi
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis_tv;x86_64"
+          # Genuine Android TV image (Leanback). The TV images are published as
+          # system-images;android-<api>;android-tv;x86 — there is no google_apis_tv variant.
+          sdkmanager "emulator" "platform-tools" "system-images;android-34;android-tv;x86"
 
       - name: Create TV AVD
         run: |
@@ -118,7 +120,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | avdmanager create avd -n test -k "system-images;android-35;google_apis_tv;x86_64" -d "tv_1080p" --force
+          echo "no" | avdmanager create avd -n test -k "system-images;android-34;android-tv;x86" -d "tv_1080p" --force
           ls -la "$ANDROID_AVD_HOME"
 
       - name: Boot emulator and run TV validation

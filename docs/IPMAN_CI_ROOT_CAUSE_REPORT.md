@@ -13,8 +13,10 @@ launcher resolution.
 `pm list features | grep android.software.leanback`. A phone image does not expose the
 Leanback feature, so the assertion failed. The emulator was never a TV environment.
 
-**Fix (`712f00d`):** TV job now installs and uses `system-images;android-35;google_apis_tv;x86_64`
-with `tv_1080p`; the Leanback check prints the feature list and `ro.build.characteristics`
+**Fix (`712f00d`, corrected in the next commit):** the first attempt used
+`system-images;android-35;google_apis_tv;x86_64`, which does not exist
+(`Warning: Failed to find package`). The TV job now installs and uses
+`system-images;android-34;android-tv;x86` with `tv_1080p`; the Leanback check prints the feature list and `ro.build.characteristics`
 before failing, so a non-TV image is reported as an infrastructure error, not a pass.
 The mobile job keeps the phone image.
 
