@@ -1,34 +1,70 @@
-# CinemaOS Desktop
+iPMan
 
-CinemaOS is a free desktop app (Windows and macOS) for browsing and watching movies, TV shows and anime. It ships with built-in sources, so there is nothing to configure before you start watching. Streams are played directly by the embedded libmpv player; nothing is relayed through a local server.
+One Platform. Two Entertainment Worlds. One Seamless Experience.
 
-## Features
+iPMan is a unified, multi-platform entertainment application that brings live television and on-demand cinema together in one native experience.
 
-- Movies, shows and anime in one place, with curated home rows, genre rows and an anime hero.
-- Built-in sources with automatic fallback to another source if one fails.
-- Embedded libmpv playback with subtitle, audio and source selection.
-- CinemaOS account sync: sign in with your account on [cinemaos.in](https://cinemaos.in) to share your watch history, Continue Watching and library with the website.
-- In-app updates delivered from this repository's GitHub Releases.
+Built around the CinemaOS experience and powered by an integrated Live TV ecosystem, iPMan provides a single destination for discovering, organizing, and watching entertainment. Instead of separating live television and cinema into disconnected applications, iPMan brings both experiences together through one consistent interface, navigation system, and playback environment.
 
-## Install
+The Vision
 
-Open the [Releases](../../releases) page and download:
+Entertainment should feel connected.
 
-- macOS: `CinemaOS-macOS-arm64-<version>.dmg` (Apple silicon) or `CinemaOS-macOS-x86_64-<version>.dmg` (Intel).
-- Windows: `CinemaOS-Windows-x64-<version>.msi`.
+iPMan is designed to bridge the gap between traditional television and modern digital cinema. Its unified architecture allows users to move between live channels and cinematic content without leaving the application or losing the continuity of their experience.
 
-The macOS builds are not notarized. On first launch, right-click the app and choose Open. `SHA256SUMS` is attached to every release.
+The goal is a polished entertainment environment that feels at home on Android TV, mobile devices, and desktop platforms.
 
-## Building
+Two Experiences. One Application.
 
-Installers are built by the manual GitHub Actions workflow [`cinemaos-desktop-release.yml`](.github/workflows/cinemaos-desktop-release.yml). It fetches the libmpv runtime binaries (Git LFS objects of the upstream project) during the build. No repository secrets are required; `TMDB_API_KEY` and others are optional.
+CinemaOS
 
-The app is built with Kotlin Multiplatform and Compose Multiplatform.
+The cinematic environment is the primary entertainment interface, designed around content discovery, browsing, and playback.
 
-## Credits
+Live TV
 
-CinemaOS is based on the open-source [Nuvio](https://github.com/NuvioMedia/NuvioDesktop) project. Thanks to its authors and contributors.
+An integrated live television experience featuring playlist support, channel discovery, categories, search, favorites, and recently watched channels.
 
-## License
+The Live TV environment is designed to work alongside CinemaOS, sharing the application’s navigation and native playback infrastructure.
 
-[GNU General Public License v3.0](./LICENSE). Original copyright and attribution notices are retained as required by the license.
+Core Capabilities
+
+* Unified entertainment interface: CinemaOS and Live TV within one application.
+* Native playback architecture: Integrated player handoff rather than relying on embedded web players.
+* Live TV playlist support: Import and manage M3U/M3U8 playlists.
+* Channel discovery: Search, browse and filter channels by category, country, language and quality.
+* Personalized viewing: Favorites and recently watched channels.
+* Profile-aware organization: Playlist and viewing data organized by user profile.
+* Cross-device experience: Designed for Android TV, mobile and desktop environments.
+* Remote-friendly navigation: D-pad-oriented interaction for television screens.
+* Responsive interface: Consistent layouts and scaling across supported screen sizes.
+
+Technology and Architecture
+
+iPMan is built around a native application architecture, with shared application logic and platform-specific presentation and playback capabilities.
+
+The project combines:
+
+* Kotlin and Compose Multiplatform.
+* Native Android and Android TV integration.
+* Structured Live TV playlist and channel management.
+* HLS-compatible streaming workflows.
+* Profile-scoped viewing state and persistence.
+* A unified navigation and player-launch architecture.
+
+Project Philosophy
+
+iPMan is more than a channel directory or a collection of streaming links.
+
+It is an evolving entertainment operating environment built around accessibility, continuity, and a unified viewing experience.
+
+The long-term direction is to make live television and cinema feel like natural parts of the same entertainment ecosystem.
+
+⸻
+
+Project: iPMan
+Experience: CinemaOS + Live TV
+Platforms: Android TV, Android mobile and desktop
+Status: Active development
+License: See individual component licenses and the repository license files.
+
+Watch differently. Experience everything in one place.
