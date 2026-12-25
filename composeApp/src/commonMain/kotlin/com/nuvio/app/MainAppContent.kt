@@ -279,29 +279,7 @@ internal fun MainAppContent(
         val focusManager = LocalFocusManager.current
         val uriHandler = LocalUriHandler.current
         val coroutineScope = rememberCoroutineScope()
-        val liveTvPlaybackCoordinator = remember(coroutineScope) {
-            LiveTvPlaybackCoordinator(
-                scope = coroutineScope,
-                router = StreamRouter(validator = HttpStreamValidator()),
-                telemetry = PlaybackTelemetry(),
-                onReady = { channel, routed ->
-                    LiveTvRepository.recordPlayback(channel.id)
-                    val playerLaunch = channel.toPlayerLaunch(activePlaybackProfileId)
-                        .copy(sourceUrl = routed.source.url)
-                    val launchId = PlayerLaunchStore.put(playerLaunch)
-                    navController.navigate(PlayerRoute(launchId = launchId, title = channel.name))
-                },
-            )
-        }
         var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
-        LaunchedEffect(liveTvPlaybackCoordinator) {
-            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.attach(liveTvPlaybackCoordinator)
-            try {
-                kotlinx.coroutines.awaitCancellation()
-            } finally {
-                com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.attach(null)
-            }
-        }
         var searchFocusRequestCount by remember { mutableStateOf(0) }
         val homeScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
         val searchScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
@@ -764,6 +742,28 @@ internal fun MainAppContent(
     var resumePromptItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var lastExternalPlayerLaunch by remember { mutableStateOf<PlayerLaunch?>(null) }
     val activePlaybackProfileId = activeProfileIndex ?: ProfileRepository.activeProfileId
+    val liveTvPlaybackCoordinator = remember(coroutineScope, activePlaybackProfileId) {
+        LiveTvPlaybackCoordinator(
+            scope = coroutineScope,
+            router = StreamRouter(validator = HttpStreamValidator()),
+            telemetry = PlaybackTelemetry(),
+            onReady = { channel, routed ->
+                LiveTvRepository.recordPlayback(channel.id)
+                val playerLaunch = channel.toPlayerLaunch(activePlaybackProfileId)
+                    .copy(sourceUrl = routed.source.url)
+                val launchId = PlayerLaunchStore.put(playerLaunch)
+                navController.navigate(PlayerRoute(launchId = launchId, title = channel.name))
+            },
+        )
+    }
+    LaunchedEffect(liveTvPlaybackCoordinator) {
+        com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.attach(liveTvPlaybackCoordinator)
+        try {
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.attach(null)
+        }
+    }
     val launchExternalPlayer = rememberExternalPlayerLauncher { result ->
         // Back from the external player: nothing plays its Usenet session any more.
         UsenetPlayback.release(lastExternalPlayerLaunch?.sourceUrl)
