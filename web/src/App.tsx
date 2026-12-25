@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CinemaOs } from './components/CinemaOs'
 import { Player } from './components/Player'
+import { PlaylistImport } from './components/PlaylistImport'
 import { loadCatalogue } from './lib/catalogue'
+import { loadPlaylists, savePlaylists, type ImportedPlaylist } from './lib/playlists'
 import { createHttpStreamValidator, StreamRouter } from './lib/streamRouter'
 import { PlaybackTelemetry } from './lib/telemetry'
 import { ZapSessionGuard } from './lib/zapGuard'
@@ -11,6 +14,7 @@ type Tab = 'cinema' | 'livetv'
 export default function App() {
   const [tab, setTab] = useState<Tab>('livetv')
   const [channels, setChannels] = useState<LiveTvChannel[]>([])
+  const [playlists, setPlaylists] = useState<ImportedPlaylist[]>(() => loadPlaylists())
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<string>('All')
   const [playing, setPlaying] = useState<{ channel: LiveTvChannel; route: RouteResult } | null>(null)
@@ -31,16 +35,36 @@ export default function App() {
     return () => controller.abort()
   }, [])
 
-  const groups = useMemo(() => ['All', ...Array.from(new Set(channels.map((c) => c.group))).sort()], [channels])
+  const importedChannels = useMemo(() => playlists.flatMap((p) => p.channels), [playlists])
+  const allChannels = useMemo(() => [...importedChannels, ...channels], [importedChannels, channels])
+
+  const groups = useMemo(() => ['All', ...Array.from(new Set(allChannels.map((c) => c.group))).sort()], [allChannels])
   const visible = useMemo(
     () =>
-      channels.filter(
+      allChannels.filter(
         (c) =>
           (group === 'All' || c.group === group) &&
           (query.trim() === '' || c.name.toLowerCase().includes(query.trim().toLowerCase())),
       ),
-    [channels, group, query],
+    [allChannels, group, query],
   )
+
+  const onImported = useCallback((playlist: ImportedPlaylist) => {
+    setPlaylists((prev) => {
+      const next = [...prev, playlist]
+      savePlaylists(next)
+      return next
+    })
+    setError(null)
+  }, [])
+
+  const removePlaylist = useCallback((id: string) => {
+    setPlaylists((prev) => {
+      const next = prev.filter((p) => p.id !== id)
+      savePlaylists(next)
+      return next
+    })
+  }, [])
 
   const selectChannel = useCallback(
     async (channel: LiveTvChannel) => {
@@ -94,23 +118,24 @@ export default function App() {
       <header className="topbar">
         <span className="brand">iPMan</span>
         <nav>
-          <button className={tab === 'cinema' ? 'active' : ''} onClick={() => setTab('cinema')}>
+          <button
+            className={tab === 'cinema' ? 'active' : ''}
+            data-testid="tab-cinema"
+            onClick={() => setTab('cinema')}
+          >
             CinemaOS
           </button>
-          <button className={tab === 'livetv' ? 'active' : ''} onClick={() => setTab('livetv')}>
+          <button
+            className={tab === 'livetv' ? 'active' : ''}
+            data-testid="tab-livetv"
+            onClick={() => setTab('livetv')}
+          >
             Live TV
           </button>
         </nav>
       </header>
 
-      {tab === 'cinema' && (
-        <main className="panel">
-          <h2>CinemaOS</h2>
-          <p className="muted">
-            On-demand catalogue browsing is the next milestone (ADR-0001 step 5). Live TV is available now.
-          </p>
-        </main>
-      )}
+      {tab === 'cinema' && <CinemaOs />}
 
       {tab === 'livetv' && (
         <main className="livetv">
@@ -126,17 +151,43 @@ export default function App() {
                 onError={onError}
               />
             ) : (
-              <div className="player placeholder">{status || 'Select a channel'}</div>
+              <div className="player placeholder" data-testid="player-placeholder">
+                {status || 'Select a channel'}
+              </div>
             )}
-            {error && <div className="error">{error}</div>}
-            {playing && <div className="now-playing">{playing.channel.name}</div>}
+            {error && (
+              <div className="error" role="alert" data-testid="livetv-error">
+                {error}
+              </div>
+            )}
+            {playing && (
+              <div className="now-playing" data-testid="now-playing">
+                {playing.channel.name}
+              </div>
+            )}
           </div>
 
           <aside className="sidebar">
+            <PlaylistImport onImported={onImported} />
+            {playlists.length > 0 && (
+              <ul className="playlists" data-testid="playlist-list">
+                {playlists.map((p) => (
+                  <li key={p.id}>
+                    <span>
+                      {p.name} <small>{p.channelCount} channels</small>
+                    </span>
+                    <button onClick={() => removePlaylist(p.id)} aria-label={`Remove ${p.name}`}>
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <input
               className="search"
               placeholder="Search channels"
               value={query}
+              data-testid="channel-search"
               onChange={(e) => setQuery(e.target.value)}
             />
             <select className="group" value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -144,11 +195,12 @@ export default function App() {
                 <option key={g}>{g}</option>
               ))}
             </select>
-            <ul className="channels">
+            <ul className="channels" data-testid="channel-list">
               {visible.slice(0, 300).map((c) => (
                 <li key={c.id}>
                   <button
                     className={playing?.channel.id === c.id ? 'channel active' : 'channel'}
+                    data-testid="channel-item"
                     onClick={() => selectChannel(c)}
                   >
                     {c.logoUrl && <img src={c.logoUrl} alt="" loading="lazy" />}

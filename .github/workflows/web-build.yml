@@ -28,6 +28,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipman-web-e2e-results
+          path: |
+            web/e2e-results
+            web/test-results
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ipman-web-dist
