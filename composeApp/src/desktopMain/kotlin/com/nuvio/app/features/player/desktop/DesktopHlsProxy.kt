@@ -166,8 +166,9 @@ internal object DesktopHlsProxy {
     private fun enc(url: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(url.toByteArray())
     private fun dec(token: String) = String(Base64.getUrlDecoder().decode(token.substringBefore('.')))
 
-    private fun handle(socket: Socket) = socket.use { s ->
-        s.soTimeout = 60_000
+    private fun handle(socket: Socket) {
+        socket.use { s ->
+            s.soTimeout = 60_000
         val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.ISO_8859_1))
         val requestLine = reader.readLine() ?: return
         var rangeStart = 0L
@@ -210,6 +211,7 @@ internal object DesktopHlsProxy {
             "m" -> respond(out, 200, "application/vnd.apple.mpegurl", rewritePlaylist(String(body), finalUrl, parts[1]).toByteArray())
             "s" -> respond(out, 200, "video/mp2t", stripFakeHeader(body))
             else -> respond(out, 200, "application/octet-stream", body)
+        }
         }
     }
 
