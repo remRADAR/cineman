@@ -32,6 +32,47 @@ export function detectStreamFormat(contentType: string, body: string): StreamFor
   return 'unknown'
 }
 
+/**
+ * Read only a small prefix from a response body. Some broadcasters ignore Range
+ * and return the complete media playlist or stream; response.text() would buffer
+ * that entire body before slicing it. Stop pulling as soon as the probe budget is met.
+ */
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader()
+  if (!reader) return ''
+
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+  try {
+    while (totalBytes < maxBytes) {
+      const { done, value } = await reader.read()
+      if (done || !value) break
+      const remaining = maxBytes - totalBytes
+      const prefix = value.byteLength > remaining ? value.subarray(0, remaining) : value
+      if (prefix.byteLength > 0) {
+        chunks.push(prefix)
+        totalBytes += prefix.byteLength
+      }
+      if (value.byteLength >= remaining) break
+    }
+  } finally {
+    try {
+      await reader.cancel()
+    } catch {
+      // The request may already have been aborted or the stream closed.
+    }
+    reader.releaseLock()
+  }
+
+  const bytes = new Uint8Array(totalBytes)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder().decode(bytes)
+}
+
 /** Browser validator: one bounded ranged GET. */
 export function createHttpStreamValidator(policy: StreamRouterPolicy = DEFAULT_POLICY): StreamValidator {
   return async (source, signal) => {
@@ -54,7 +95,7 @@ export function createHttpStreamValidator(policy: StreamRouterPolicy = DEFAULT_P
         return { kind: 'retryable', reason: `HTTP ${res.status}` }
       }
       if (!res.ok && res.status !== 206) return { kind: 'retryable', reason: `HTTP ${res.status}` }
-      const body = (await res.text()).slice(0, 512)
+      const body = await readBoundedText(res, 2048)
       const format = detectStreamFormat(res.headers.get('content-type') ?? '', body)
       if (format === 'unknown' && /<html/i.test(body)) {
         return { kind: 'permanent', reason: 'HTML response, not a stream' }
