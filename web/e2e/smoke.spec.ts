@@ -84,6 +84,7 @@ test('channel selection starts playback and reports time-to-first-frame', async 
     return { currentTime: v.currentTime, readyState: v.readyState, videoWidth: v.videoWidth }
   })
   expect(ttff.videoWidth).toBeGreaterThan(0)
+  mkdirSync('e2e-results', { recursive: true })
   writeFileSync(
     'e2e-results/ttff.json',
     JSON.stringify({ ttffMs, ...ttff, measuredAt: new Date().toISOString() }, null, 2),
