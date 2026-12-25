@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - main
-      - cinemaos
-      - "fix/**"
-      - "integration/**"
+    paths:
+      - "composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/**"
+      - "composeApp/src/commonTest/kotlin/com/nuvio/app/features/livetv/**"
+      - "composeApp/build.gradle.kts"
+      - "gradle/**"
+      - "gradlew"
+      - ".github/workflows/livetv-native-validation.yml"
   pull_request:
     branches:
       - main
@@ -15,13 +19,16 @@ on:
       - "composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/**"
       - "composeApp/src/commonTest/kotlin/com/nuvio/app/features/livetv/**"
       - "composeApp/build.gradle.kts"
+      - "gradle/**"
+      - "gradlew"
       - ".github/workflows/livetv-native-validation.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: livetv-native-validation-${{ github.ref }}
+  group: livetv-native-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
