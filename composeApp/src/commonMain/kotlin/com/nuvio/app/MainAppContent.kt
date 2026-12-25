@@ -157,6 +157,10 @@ import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.livetv.LiveTvScreen
 import com.nuvio.app.features.livetv.LiveTvRepository
 import com.nuvio.app.features.livetv.toPlayerLaunch
+import com.nuvio.app.features.livetv.streaming.HttpStreamValidator
+import com.nuvio.app.features.livetv.streaming.LiveTvPlaybackCoordinator
+import com.nuvio.app.features.livetv.streaming.PlaybackTelemetry
+import com.nuvio.app.features.livetv.streaming.StreamRouter
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.SubtitleLanguageOption
 import com.nuvio.app.features.player.prepareExternalPlayerLaunch
@@ -275,7 +279,29 @@ internal fun MainAppContent(
         val focusManager = LocalFocusManager.current
         val uriHandler = LocalUriHandler.current
         val coroutineScope = rememberCoroutineScope()
+        val liveTvPlaybackCoordinator = remember(coroutineScope) {
+            LiveTvPlaybackCoordinator(
+                scope = coroutineScope,
+                router = StreamRouter(validator = HttpStreamValidator()),
+                telemetry = PlaybackTelemetry(),
+                onReady = { channel, routed ->
+                    LiveTvRepository.recordPlayback(channel.id)
+                    val playerLaunch = channel.toPlayerLaunch(activePlaybackProfileId)
+                        .copy(sourceUrl = routed.source.url)
+                    val launchId = PlayerLaunchStore.put(playerLaunch)
+                    navController.navigate(PlayerRoute(launchId = launchId, title = channel.name))
+                },
+            )
+        }
         var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
+        LaunchedEffect(liveTvPlaybackCoordinator) {
+            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.attach(liveTvPlaybackCoordinator)
+            try {
+                kotlinx.coroutines.awaitCancellation()
+            } finally {
+                com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.attach(null)
+            }
+        }
         var searchFocusRequestCount by remember { mutableStateOf(0) }
         val homeScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
         val searchScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
@@ -1740,10 +1766,7 @@ internal fun MainAppContent(
                     LiveTvScreen(
                         onBack = { navController.popBackStack() },
                         onPlay = { channel ->
-                            LiveTvRepository.recordPlayback(channel.id)
-                            val playerLaunch = channel.toPlayerLaunch(activePlaybackProfileId)
-                            val launchId = PlayerLaunchStore.put(playerLaunch)
-                            navController.navigate(PlayerRoute(launchId = launchId, title = channel.name))
+                            liveTvPlaybackCoordinator.select(channel)
                         },
                     )
                 }

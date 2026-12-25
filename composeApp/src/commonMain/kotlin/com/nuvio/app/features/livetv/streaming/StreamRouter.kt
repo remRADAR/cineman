@@ -130,6 +130,19 @@ class StreamRouter(
         return capped + jitter(policy.jitterMs).coerceIn(0L, policy.jitterMs)
     }
 
+    /**
+     * Records a real playback outcome for a source the router handed out. A failed
+     * playback also drops the cached route so the next selection re-resolves.
+     */
+    fun recordPlaybackOutcome(url: String, success: Boolean, atMs: Long) {
+        if (success) {
+            healthStore.recordSuccess(url, 0L, atMs)
+        } else {
+            healthStore.recordFailure(url, atMs)
+            routeCache.entries.removeAll { it.value.source.url == url }
+        }
+    }
+
     fun invalidate(channelId: String) {
         routeCache.remove(channelId)
     }

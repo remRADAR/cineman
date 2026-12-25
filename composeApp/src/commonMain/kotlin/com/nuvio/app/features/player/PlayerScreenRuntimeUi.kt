@@ -730,7 +730,12 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         // The picked source plays, so there is nothing to go back to.
                         if (sourceBeforePick?.url != activeSourceUrl) sourceBeforePick = null
                     }
-                    if (!snapshot.isLoading) initialLoadCompleted = true
+                    if (!snapshot.isLoading) {
+                        if (!initialLoadCompleted) {
+                            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onFirstFrame()
+                        }
+                        initialLoadCompleted = true
+                    }
                     if (isDesktop && snapshot.isPlaying && !snapshot.isLoading && !snapshot.isEnded) {
                         desktopOpeningConsumed = true
                     }
@@ -883,6 +888,13 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
         !initialLoadCompleted && errorMessage == null
     val bufferingNow = activeSourceUrl.isNotBlank() && playbackSnapshot.isLoading && errorMessage == null
     val isLive = isLivePlayback
+    LaunchedEffect(bufferingNow) {
+        if (bufferingNow) {
+            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onBufferingStart()
+        } else {
+            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onBufferingEnd()
+        }
+    }
     LaunchedEffect(folded) {
         if (folded) {
             controlsVisible = true
