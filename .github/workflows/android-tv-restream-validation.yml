@@ -109,7 +109,7 @@ jobs:
           fi
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis_tv;x86_64"
 
       - name: Create TV AVD
         run: |
@@ -118,7 +118,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | avdmanager create avd -n test -k "system-images;android-35;google_apis;x86_64" -d "tv_1080p" --force
+          echo "no" | avdmanager create avd -n test -k "system-images;android-35;google_apis_tv;x86_64" -d "tv_1080p" --force
           ls -la "$ANDROID_AVD_HOME"
 
       - name: Boot emulator and run TV validation
@@ -129,7 +129,10 @@ jobs:
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -accel off -gpu swiftshader_indirect -no-metrics &
+          ACCEL="-accel off"
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="-accel on"; fi
+          echo "Emulator acceleration: $ACCEL"
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot $ACCEL -gpu swiftshader_indirect -no-metrics &
           EMULATOR_PID=$!
           trap "kill $EMULATOR_PID 2>/dev/null; adb emu kill 2>/dev/null" EXIT
 
@@ -159,9 +162,10 @@ jobs:
             sleep 5
           done
 
-          adb shell settings put global window_animation_scale 0.0
-          adb shell settings put global transition_animation_scale 0.0
-          adb shell settings put global animator_duration_scale 0.0
+          # Animation scales are a best-effort speed-up, never a hard prerequisite.
+          adb shell settings put global window_animation_scale 0.0 || true
+          adb shell settings put global transition_animation_scale 0.0 || true
+          adb shell settings put global animator_duration_scale 0.0 || true
 
           APK="$(find apk -name '*.apk' ! -name '*androidTest*' -print -quit)"
           TEST_APK="$(find apk -name '*androidTest.apk' -print -quit)"
@@ -169,7 +173,13 @@ jobs:
           test -n "$TEST_APK"
           adb install "$APK"
           adb install "$TEST_APK"
-          adb shell pm list features | grep -q "android.software.leanback"
+          echo "Device features (leanback):"
+          adb shell pm list features | grep -i leanback || true
+          if ! adb shell pm list features | grep -q "android.software.leanback"; then
+            echo "::error::This emulator image does not expose android.software.leanback — not a genuine Android TV environment."
+            adb shell getprop ro.build.characteristics || true
+            exit 1
+          fi
           adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER com.nuvio.app
           adb shell am instrument -w -r -e class com.nuvio.android.LiveTvHlsPlaybackSmokeTest com.nuvio.app.test/androidx.test.runner.AndroidJUnitRunner
           adb shell monkey -p com.nuvio.app 1
@@ -221,7 +231,10 @@ jobs:
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -accel off -gpu swiftshader_indirect -no-metrics &
+          ACCEL="-accel off"
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="-accel on"; fi
+          echo "Emulator acceleration: $ACCEL"
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot $ACCEL -gpu swiftshader_indirect -no-metrics &
           EMULATOR_PID=$!
           trap "kill $EMULATOR_PID 2>/dev/null; adb emu kill 2>/dev/null" EXIT
 
@@ -251,9 +264,10 @@ jobs:
             sleep 5
           done
 
-          adb shell settings put global window_animation_scale 0.0
-          adb shell settings put global transition_animation_scale 0.0
-          adb shell settings put global animator_duration_scale 0.0
+          # Animation scales are a best-effort speed-up, never a hard prerequisite.
+          adb shell settings put global window_animation_scale 0.0 || true
+          adb shell settings put global transition_animation_scale 0.0 || true
+          adb shell settings put global animator_duration_scale 0.0 || true
 
           APK="$(find apk -name '*.apk' ! -name '*androidTest*' -print -quit)"
           TEST_APK="$(find apk -name '*androidTest.apk' -print -quit)"
