@@ -3,9 +3,13 @@ name: iPMAN Live TV Native Validation
 on:
   push:
     branches:
-      - integration/ipman-live-tv
+      - main
+      - cinemaos
+      - "fix/**"
+      - "integration/**"
   pull_request:
     branches:
+      - main
       - cinemaos
     paths:
       - "composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/**"

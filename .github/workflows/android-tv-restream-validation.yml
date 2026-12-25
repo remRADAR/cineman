@@ -3,7 +3,10 @@ name: Android TV and iPMan Restream Validation
 on:
   push:
     branches:
-      - integration/ipman-live-tv
+      - main
+      - cinemaos
+      - "fix/**"
+      - "integration/**"
     paths:
       - "androidApp/**"
       - "composeApp/**"
@@ -15,6 +18,7 @@ on:
       - ".github/workflows/android-tv-restream-validation.yml"
   pull_request:
     branches:
+      - main
       - cinemaos
     paths:
       - "androidApp/**"

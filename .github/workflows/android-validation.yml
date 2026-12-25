@@ -3,9 +3,13 @@ name: iPMAN Android Native Validation
 on:
   push:
     branches:
-      - feat/native-live-tv-integration
+      - main
+      - cinemaos
+      - "fix/**"
+      - "integration/**"
   pull_request:
     branches:
+      - main
       - cinemaos
 
 permissions:

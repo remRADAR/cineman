@@ -160,10 +160,12 @@ private fun nowMs(): Long = System.nanoTime() / 1_000_000L
 private object FramePlayerRegistry {
     private val players = HashMap<String, WeakReference<FramePlayer>>()
 
-    fun obtain(image: AnimatedSkiaImage): FramePlayer = synchronized(this) {
-        players[image.contentKey]?.get()?.let { return it }
-        if (players.size >= PruneThreshold) players.values.removeAll { it.get() == null }
-        FramePlayer(image).also { players[image.contentKey] = WeakReference(it) }
+    fun obtain(image: AnimatedSkiaImage): FramePlayer {
+        return synchronized(this) {
+            players[image.contentKey]?.get()?.let { return it }
+            if (players.size >= PruneThreshold) players.values.removeAll { it.get() == null }
+            FramePlayer(image).also { players[image.contentKey] = WeakReference(it) }
+        }
     }
 
     private const val PruneThreshold = 128
