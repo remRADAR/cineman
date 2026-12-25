@@ -2,12 +2,19 @@ name: iPMan Web Build
 
 on:
   push:
-    branches: [main, cinemaos, "fix/**", "integration/**"]
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web-build.yml"
   pull_request:
     branches: [main, cinemaos]
+    paths:
+      - "web/**"
+      - ".github/workflows/web-build.yml"
+  workflow_dispatch:
 
 concurrency:
-  group: web-build-${{ github.ref }}
+  group: web-build-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
