@@ -156,7 +156,7 @@ jobs:
           set -e
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           ACCEL="-accel off"
           if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="-accel on"; fi
           echo "Emulator acceleration: $ACCEL"
