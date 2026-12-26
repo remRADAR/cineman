@@ -10,6 +10,7 @@ interface PlayerProps {
   onBufferingEnd: () => void
   onProgress: (positionMs: number) => void
   onError: (message: string) => void
+  videoRef?: React.RefObject<HTMLVideoElement | null>
 }
 
 /**
@@ -25,8 +26,10 @@ export function Player({
   onBufferingEnd,
   onProgress,
   onError,
+  videoRef: suppliedVideoRef,
 }: PlayerProps) {
-  const videoRef = useRef<HTMLVideoElement>(null)
+  const localVideoRef = useRef<HTMLVideoElement>(null)
+  const videoRef = suppliedVideoRef ?? localVideoRef
 
   useEffect(() => {
     const video = videoRef.current
@@ -76,7 +79,7 @@ export function Player({
       video.removeAttribute('src')
       video.load()
     }
-  }, [url, format, onFirstFrame, onBufferingStart, onBufferingEnd, onProgress, onError])
+  }, [url, format, onFirstFrame, onBufferingStart, onBufferingEnd, onProgress, onError, videoRef])
 
-  return <video ref={videoRef} className="player" playsInline controls />
+  return <video ref={videoRef} className="player" playsInline />
 }
