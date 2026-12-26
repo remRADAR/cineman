@@ -9,7 +9,9 @@ RUN apt-get update && apt-get install --yes --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
-RUN touch local.properties && ./gradlew :provider-service:installDist --no-daemon
+# Configure only the modules required by the JVM provider service. The Android
+# application and baseline-profile modules eagerly require a local Android SDK.
+RUN ./gradlew -PipmanProviderServiceOnly=true :provider-service:installDist --no-daemon
 
 # Keep the runtime image free of compilers and development headers.
 FROM eclipse-temurin:17-jre-noble AS runtime
