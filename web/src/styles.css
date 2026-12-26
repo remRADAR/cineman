@@ -1050,7 +1050,6 @@ body {
   filter: blur(18px);
   opacity: 1;
 }
-.cinema-signal-mark::before,
 .cinema-signal-mark::after {
   content: "";
   position: absolute;
@@ -1081,11 +1080,6 @@ body {
   18.4% { transform: translate3d(1px,0,0) skewX(.7deg); }
   56.2% { transform: translate3d(1px,-.5px,0) skewX(.5deg); }
   56.4% { transform: translate3d(-.8px,.5px,0) skewX(-.4deg); }
-}
-@keyframes cinema-electric-arc {
-  0%, 18%, 56%, 100% { opacity: 0; transform: translateX(-3%); }
-  18.1%, 18.35%, 56.1%, 56.45% { opacity: .96; transform: translateX(0); }
-  18.2%, 56.25% { opacity: .22; }
 }
 @keyframes cinema-electric-flash {
   0%, 18%, 56%, 100% { opacity: 0; }
