@@ -114,13 +114,13 @@ private val NuvioTypography: Typography
         titleLarge = TextStyle(
             fontFamily = JetBrainsSans,
             fontSize = NuvioTokens.Type.titleSm,
-            lineHeight = NuvioTokens.LineHeight.materialTitleLarge,
+            lineHeight = NuvioTokens.LineHeight.titleSm,
             fontWeight = FontWeight.SemiBold,
         ),
         titleMedium = TextStyle(
             fontFamily = JetBrainsSans,
             fontSize = NuvioTokens.Type.bodyLg,
-            lineHeight = NuvioTokens.LineHeight.bodyMd,
+            lineHeight = NuvioTokens.LineHeight.bodyLg,
             fontWeight = FontWeight.SemiBold,
         ),
         bodyLarge = TextStyle(
@@ -138,13 +138,13 @@ private val NuvioTypography: Typography
         labelLarge = TextStyle(
             fontFamily = JetBrainsSans,
             fontSize = NuvioTokens.Type.bodyMd,
-            lineHeight = NuvioTokens.LineHeight.bodySm,
+            lineHeight = NuvioTokens.LineHeight.bodyMd,
             fontWeight = FontWeight.SemiBold,
         ),
         labelMedium = TextStyle(
             fontFamily = JetBrainsSans,
             fontSize = NuvioTokens.Type.labelSm,
-            lineHeight = NuvioTokens.LineHeight.labelXs,
+            lineHeight = NuvioTokens.LineHeight.labelSm,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = NuvioTokens.LetterSpacing.label,
         ),
@@ -152,68 +152,7 @@ private val NuvioTypography: Typography
 
 private val NuvioTypeTokens: NuvioTypeScale
     @Composable
-    get() = NuvioTypeScale(
-        labelXs = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.labelXs,
-            lineHeight = NuvioTokens.LineHeight.labelXs,
-            fontWeight = FontWeight.SemiBold,
-        ),
-        labelSm = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.labelSm,
-            lineHeight = NuvioTokens.LineHeight.labelSm,
-            fontWeight = FontWeight.SemiBold,
-        ),
-        bodySm = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.bodySm,
-            lineHeight = NuvioTokens.LineHeight.bodySm,
-            fontWeight = FontWeight.Normal,
-        ),
-        bodyMd = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.bodyMd,
-            lineHeight = NuvioTokens.LineHeight.bodyMd,
-            fontWeight = FontWeight.Normal,
-        ),
-        bodyLg = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.bodyLg,
-            lineHeight = NuvioTokens.LineHeight.bodyLg,
-            fontWeight = FontWeight.Normal,
-        ),
-        titleSm = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.titleSm,
-            lineHeight = NuvioTokens.LineHeight.titleSm,
-            fontWeight = FontWeight.SemiBold,
-        ),
-        titleMd = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.titleMd,
-            lineHeight = NuvioTokens.LineHeight.titleMd,
-            fontWeight = FontWeight.SemiBold,
-        ),
-        titleLg = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.titleLg,
-            lineHeight = NuvioTokens.LineHeight.titleLg,
-            fontWeight = FontWeight.SemiBold,
-        ),
-        displaySm = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.displaySm,
-            lineHeight = NuvioTokens.LineHeight.displaySm,
-            fontWeight = FontWeight.Bold,
-        ),
-        displayMd = TextStyle(
-            fontFamily = JetBrainsSans,
-            fontSize = NuvioTokens.Type.displayMd,
-            lineHeight = NuvioTokens.LineHeight.displayMd,
-            fontWeight = FontWeight.Bold,
-        ),
-    )
+    get() = nuvioTypeScaleFor(JetBrainsSans)
 
 private val NuvioRippleConfiguration = RippleConfiguration(
     color = Color.Black,
