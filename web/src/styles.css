@@ -580,3 +580,48 @@ body {
 }
 .tagline { font-style: italic; color: var(--color-text-muted); }
 .genres { color: var(--color-accent); font-size: var(--type-body-sm); line-height: var(--line-body-sm); }
+
+
+/* First-run catalogue state and optional personal playlist tools. */
+.catalogue-status {
+  padding: var(--space-10) var(--space-14) var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--type-label-sm);
+  line-height: var(--line-label-sm);
+}
+.playlist-tools {
+  margin: var(--space-8) var(--space-12) var(--space-4);
+  border-bottom: var(--border-thin) solid var(--color-border-default);
+  padding-bottom: var(--space-8);
+}
+.playlist-tools summary {
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--type-label-sm);
+  line-height: var(--line-label-sm);
+  padding: var(--space-6) 0;
+}
+.playlist-tools[open] summary {
+  color: var(--color-text-primary);
+}
+.playlist-tools .playlist-import {
+  padding: var(--space-8) 0 var(--space-4);
+}
+.load-more {
+  display: block;
+  width: calc(100% - var(--space-24));
+  margin: var(--space-8) var(--space-12) var(--space-16);
+  padding: var(--space-10);
+  border: var(--border-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--type-label-sm);
+  cursor: pointer;
+}
+@media (max-width: 840px) {
+  .livetv { min-height: 100vh; grid-template-rows: minmax(220px, 42vh) minmax(0, 1fr); }
+  .player-wrap { min-height: 220px; }
+  .sidebar { min-height: 58vh; }
+}
