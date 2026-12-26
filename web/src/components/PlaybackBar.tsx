@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type RefObject } from 'react'
 
 type PlaybackBarProps = {
-  videoRef: React.RefObject<HTMLVideoElement | null>
+  videoRef: RefObject<HTMLVideoElement>
   label?: string
   className?: string
 }
@@ -116,8 +116,11 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
           <button type="button" onClick={() => updateVideo((video) => {
             const tracks = Array.from(video.textTracks)
             const active = tracks.findIndex((track) => track.mode === 'showing')
-            tracks.forEach((track, index) => { track.mode = index === (active + 1) % (tracks.length + 1) - 1 ? 'showing' : 'disabled' })
+            const next = active + 1
+            tracks.forEach((track, index) => { track.mode = index === next ? 'showing' : 'disabled' })
             if (tracks.length === 0) setNotice('No subtitle tracks are available for this stream.')
+            else if (next >= tracks.length) setNotice('Subtitles turned off.')
+            else setNotice(`Subtitle track ${next + 1} selected.`)
           })}>Cycle subtitles</button>
         </div>
       </details>
