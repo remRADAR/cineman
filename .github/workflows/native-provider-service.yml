@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/native-provider-service.yml"
       - "provider-service/**"
+      - "provider-engine/**"
       - "composeApp/src/**"
       - "composeApp/build.gradle.kts"
       - "settings.gradle.kts"
@@ -17,6 +18,7 @@ on:
     paths:
       - ".github/workflows/native-provider-service.yml"
       - "provider-service/**"
+      - "provider-engine/**"
       - "composeApp/src/**"
       - "composeApp/build.gradle.kts"
       - "settings.gradle.kts"
@@ -63,6 +65,23 @@ jobs:
           authorized_status=$(curl --silent --output /tmp/ipman-providers.json --write-out '%{http_code}' -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" http://127.0.0.1:$PORT/v1/providers)
           test "$authorized_status" = "200"
           python3 -c 'import json; d=json.load(open("/tmp/ipman-providers.json")); count=len(d["providers"]); assert count == 17, "expected 17 providers, got %d" % count'
+
+      - name: Smoke test Worker gateway routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IPMAN_PROVIDER_API_KEY="ci-smoke-test-key-0123456789-abcdef"
+          export PORT=18787
+          ./provider-service/build/install/provider-service/bin/provider-service > /tmp/ipman-provider-service-worker.log 2>&1 &
+          service_pid=$!
+          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:$PORT/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          LOCAL_SERVICE_URL=http://127.0.0.1:$PORT node provider-engine/smoke-test.mjs
 
           docker build --file provider-service/Dockerfile --tag ipman-native-provider-service:ci .
           docker run --detach --name ipman-provider-container-ci \
