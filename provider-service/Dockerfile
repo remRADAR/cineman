@@ -3,7 +3,7 @@ FROM eclipse-temurin:17-jdk-noble AS build
 WORKDIR /workspace
 
 RUN apt-get update && apt-get install --yes --no-install-recommends \
-    pkg-config libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev \
+    build-essential pkg-config libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev \
     libx11-dev libxcomposite-dev libxext-dev \
     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
     && rm -rf /var/lib/apt/lists/*
