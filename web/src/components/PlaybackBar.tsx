@@ -1,0 +1,127 @@
+import { useCallback, useState } from 'react'
+
+type PlaybackBarProps = {
+  videoRef: React.RefObject<HTMLVideoElement | null>
+  label?: string
+  className?: string
+}
+
+/** Shared iPMAN playback controls for Live TV and Cinema. */
+export function PlaybackBar({ videoRef, label = 'Playback options', className = '' }: PlaybackBarProps) {
+  const [muted, setMuted] = useState(true)
+  const [volume, setVolume] = useState(1)
+  const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain')
+  const [speed, setSpeed] = useState('1')
+  const [notice, setNotice] = useState('')
+
+  const updateVideo = useCallback((change: (video: HTMLVideoElement) => void) => {
+    const video = videoRef.current
+    if (!video) {
+      setNotice('Start a stream to use playback controls.')
+      return
+    }
+    change(video)
+  }, [videoRef])
+
+  const togglePlayback = () => updateVideo((video) => {
+    if (video.paused) void video.play().catch(() => setNotice('Playback could not be started.'))
+    else video.pause()
+  })
+
+  const toggleMute = () => updateVideo((video) => {
+    const next = !video.muted
+    video.muted = next
+    setMuted(next)
+  })
+
+  const changeVolume = (value: number) => updateVideo((video) => {
+    video.volume = value
+    video.muted = value === 0
+    setVolume(value)
+    setMuted(video.muted)
+  })
+
+  const pictureInPicture = async () => {
+    const video = videoRef.current
+    if (!video) return setNotice('Start a stream before opening PiP.')
+    try {
+      const pipVideo = video as HTMLVideoElement & { webkitSetPresentationMode?: (mode: 'inline' | 'picture-in-picture') => void; webkitPresentationMode?: string }
+      if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture()
+        else await video.requestPictureInPicture()
+      } else if (pipVideo.webkitSetPresentationMode) {
+        pipVideo.webkitSetPresentationMode(pipVideo.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture')
+      } else {
+        setNotice('Picture-in-Picture is not supported by this browser or TV.')
+      }
+    } catch {
+      setNotice('The device declined Picture-in-Picture for this stream.')
+    }
+  }
+
+  const fullscreen = async () => {
+    const target = videoRef.current?.parentElement
+    if (!target) return setNotice('Start a stream before opening fullscreen.')
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await target.requestFullscreen()
+    } catch {
+      setNotice('Fullscreen is not available on this device.')
+    }
+  }
+
+  const applySpeed = (value: string) => updateVideo((video) => {
+    video.playbackRate = Number(value)
+    setSpeed(value)
+  })
+
+  return (
+    <div className={`ipman-playbar ${className}`} aria-label={label}>
+      <div className="ipman-playbar__main">
+        <button type="button" onClick={togglePlayback} aria-label="Play or pause">Play / Pause</button>
+        <button type="button" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? 'Unmute' : 'Mute'}</button>
+        <label className="ipman-playbar__volume" aria-label="Volume">
+          <span>VOL</span>
+          <input type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => changeVolume(Number(event.target.value))} />
+        </label>
+        <button type="button" onClick={() => void pictureInPicture()} aria-label="Picture in Picture">PiP</button>
+        <button type="button" onClick={() => void fullscreen()} aria-label="Toggle fullscreen">Fullscreen</button>
+      </div>
+      <details className="ipman-playbar__settings">
+        <summary>Advanced</summary>
+        <div className="ipman-playbar__panel">
+          <label>Screen fit
+            <select value={fit} onChange={(event) => {
+              const next = event.target.value as typeof fit
+              setFit(next)
+              if (videoRef.current) videoRef.current.style.objectFit = next
+            }}>
+              <option value="contain">Fit</option>
+              <option value="cover">Fill screen</option>
+              <option value="fill">Stretch</option>
+            </select>
+          </label>
+          <label>Playback speed
+            <select value={speed} onChange={(event) => applySpeed(event.target.value)}>
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1">1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => updateVideo((video) => { video.currentTime = Math.max(0, video.currentTime - 10) })}>Back 10s</button>
+          <button type="button" onClick={() => updateVideo((video) => { video.currentTime += 10 })}>Forward 10s</button>
+          <button type="button" onClick={() => updateVideo((video) => {
+            const tracks = Array.from(video.textTracks)
+            const active = tracks.findIndex((track) => track.mode === 'showing')
+            tracks.forEach((track, index) => { track.mode = index === (active + 1) % (tracks.length + 1) - 1 ? 'showing' : 'disabled' })
+            if (tracks.length === 0) setNotice('No subtitle tracks are available for this stream.')
+          })}>Cycle subtitles</button>
+        </div>
+      </details>
+      {notice && <span className="ipman-playbar__notice" role="status">{notice}</span>}
+    </div>
+  )
+}
