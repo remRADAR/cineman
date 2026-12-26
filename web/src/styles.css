@@ -625,3 +625,227 @@ body {
   .player-wrap { min-height: 220px; }
   .sidebar { min-height: 58vh; }
 }
+
+
+
+/* CinemaOS signal identity restored from the previously deployed iPMAN build. */
+.topbar-logo {
+  width: 116px;
+  height: 40px;
+  flex: 0 0 auto;
+}
+.cinema-signal-mark {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  animation: cinema-signal-twitch 4.8s steps(1, end) infinite;
+  transform: translateZ(0);
+}
+.cinema-signal-mark__image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: brightness(1.08) drop-shadow(0 0 5px rgba(250, 250, 250, .48)) drop-shadow(0 0 15px rgba(228, 228, 231, .30));
+  animation: cinema-tube-glow 3.2s ease-in-out infinite;
+}
+.cinema-signal-mark__halo {
+  position: absolute;
+  z-index: 0;
+  inset: 12% 4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(250, 250, 250, .24) 0%, rgba(212, 212, 216, .12) 38%, transparent 72%);
+  filter: blur(13px);
+  opacity: .86;
+  animation: cinema-halo 3.2s ease-in-out infinite;
+}
+.cinema-signal-mark__scan {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 0 44%, rgba(250, 250, 250, .28) 49%, transparent 54% 100%);
+  mix-blend-mode: screen;
+  animation: cinema-scan 6.4s linear infinite;
+}
+.cinema-preloader {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 46%, rgba(228, 228, 231, .10), transparent 48%), #07080b;
+  opacity: 1;
+  animation: cinema-preloader-in .22s ease-out both;
+  transition: opacity .42s ease, visibility .42s ease;
+}
+.cinema-preloader__stage {
+  display: flex;
+  width: min(72vw, 440px);
+  flex-direction: column;
+  align-items: center;
+  gap: 17px;
+}
+.cinema-preloader__logo {
+  width: min(100%, 360px);
+  aspect-ratio: 2.933 / 1;
+}
+.cinema-preloader__caption {
+  color: rgba(228, 228, 231, .68);
+  font: 600 9px/1.2 var(--font-family), sans-serif;
+  letter-spacing: .34em;
+  text-indent: .34em;
+}
+.cinema-preloader__track {
+  width: 104px;
+  height: 1px;
+  overflow: hidden;
+  background: rgba(212, 212, 216, .16);
+}
+.cinema-preloader__track span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  background: rgba(250, 250, 250, .9);
+  box-shadow: 0 0 10px rgba(228, 228, 231, .9);
+  animation: cinema-track 1.05s ease-in-out infinite;
+}
+@keyframes cinema-signal-twitch {
+  0%, 13%, 13.6%, 42%, 42.4%, 100% { transform: translate3d(0,0,0) skewX(0); opacity: 1; }
+  13.2% { transform: translate3d(-1px,0,0) skewX(-.7deg); opacity: .82; }
+  42.2% { transform: translate3d(1.5px,0,0) skewX(.9deg); opacity: .9; }
+  72.1% { transform: translate3d(0,0,0); opacity: .96; }
+  72.25% { transform: translate3d(-.6px,0,0); opacity: .72; }
+  72.5% { transform: translate3d(0,0,0); opacity: 1; }
+}
+@keyframes cinema-tube-glow {
+  0%, 100% { filter: brightness(1.08) drop-shadow(0 0 5px rgba(250,250,250,.48)) drop-shadow(0 0 15px rgba(228,228,231,.30)); }
+  48% { filter: brightness(1.17) drop-shadow(0 0 7px rgba(250,250,250,.62)) drop-shadow(0 0 21px rgba(228,228,231,.36)); }
+  49% { filter: brightness(.96) drop-shadow(0 0 4px rgba(250,250,250,.38)) drop-shadow(0 0 12px rgba(228,228,231,.24)); }
+  51% { filter: brightness(1.12) drop-shadow(0 0 6px rgba(250,250,250,.54)) drop-shadow(0 0 18px rgba(228,228,231,.32)); }
+}
+@keyframes cinema-halo {
+  0%, 100% { opacity: .78; transform: scale(.99); }
+  48%, 52% { opacity: 1; transform: scale(1.035); }
+}
+@keyframes cinema-scan {
+  0%, 72%, 100% { opacity: 0; transform: translateY(-14%); }
+  73% { opacity: .48; }
+  76% { opacity: 0; transform: translateY(14%); }
+}
+@keyframes cinema-track {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes cinema-preloader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Live TV channel browser: use the CinemaOS responsive card-grid geometry and tokens. */
+.channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: var(--rail-gap);
+  align-content: start;
+  overflow-y: auto;
+}
+.channels > li { min-width: 0; }
+.channel {
+  width: 100%;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-10);
+  background: var(--color-surface-card);
+  border: var(--border-thin) solid var(--color-border-subtle);
+  border-radius: var(--radius-compact-card);
+  color: var(--color-text-primary);
+  text-align: left;
+  font-family: inherit;
+  font-size: var(--type-body-md);
+  line-height: var(--line-body-md);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
+.channel:hover {
+  background: var(--color-overlay-hover);
+  border-color: var(--color-border-strong);
+}
+.channel.active {
+  background: var(--color-overlay-selected);
+  border-color: var(--color-border-selected);
+}
+.channel .channel-logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.channel .channel-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: var(--space-3);
+  border-radius: 0;
+  background: transparent;
+}
+.channel .channel-logo-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-secondary);
+  font-size: var(--type-title-sm);
+  font-weight: var(--font-weight-bold);
+}
+.channel .channel-meta {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow: hidden;
+  white-space: normal;
+}
+.channel .channel-name {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--type-body-sm);
+  line-height: var(--line-body-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.channel .channel-meta small {
+  display: block;
+  flex: 0 1 auto;
+  color: var(--color-text-muted);
+  font-size: var(--type-label-xs);
+  line-height: var(--line-label-xs);
+}
+@media (max-width: 840px) {
+  .topbar-logo { width: 96px; height: 33px; }
+  .channels { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-signal-mark, .cinema-signal-mark__image, .cinema-signal-mark__halo,
+  .cinema-signal-mark__scan, .cinema-preloader__track span {
+    animation: none !important;
+  }
+}
