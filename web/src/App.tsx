@@ -123,7 +123,7 @@ export default function App() {
             data-testid="tab-cinema"
             onClick={() => setTab('cinema')}
           >
-            CinemaOS
+            Movies & Series
           </button>
           <button
             className={tab === 'livetv' ? 'active' : ''}
