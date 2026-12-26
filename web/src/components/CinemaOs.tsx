@@ -72,9 +72,9 @@ export function CinemaOs() {
 
   if (!apiKey) {
     return (
-      <main className="panel cinema" data-testid="movies-series">
+      <main className="panel cinema" data-testid="cinemaos">
         <h2>Movies & Series</h2>
-        <p className="muted" data-testid="movies-series-no-key">
+        <p className="muted" data-testid="cinemaos-no-key">
           The TMDB catalogue needs an API key. Set <code>VITE_TMDB_API_KEY</code> at build time (see web/README.md).
         </p>
       </main>
@@ -97,7 +97,7 @@ export function CinemaOs() {
   )
 
   return (
-    <main className="panel cinema" data-testid="movies-series">
+    <main className="panel cinema" data-testid="cinemaos">
       <div className="cinema-head">
         <h2>Movies & Series</h2>
         <input
