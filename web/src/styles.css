@@ -1276,11 +1276,16 @@ body {
 }
 
 
-/* Header navigation sits at the far edge, independent of the brand mark. */
+/* Anchor the Cinema / Live TV switch to the header's actual right edge. */
 .topbar {
-  justify-content: space-between;
+  position: sticky;
 }
 .topbar nav {
-  margin-left: auto;
+  position: absolute;
+  right: var(--page-gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0;
   flex: 0 0 auto;
+  z-index: 1;
 }
