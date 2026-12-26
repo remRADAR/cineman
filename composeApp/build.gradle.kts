@@ -1011,7 +1011,9 @@ tasks.withType<Jar>().configureEach {
             into("native/windows")
         }
     }
-    if (isLinuxHost && name == "desktopJar") {
+    if (isLinuxHost && name == "desktopJar" &&
+        !providers.gradleProperty("ipmanProviderServiceOnly").map(String::toBoolean).getOrElse(false)
+    ) {
         dependsOn(buildLinuxPlayerBridge)
         from(linuxPlayerBridgeOutput) {
             into("native/linux")
