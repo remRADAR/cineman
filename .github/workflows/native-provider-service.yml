@@ -63,3 +63,25 @@ jobs:
           authorized_status=$(curl --silent --output /tmp/ipman-providers.json --write-out '%{http_code}' -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" http://127.0.0.1:$PORT/v1/providers)
           test "$authorized_status" = "200"
           python3 -c 'import json; d=json.load(open("/tmp/ipman-providers.json")); assert len(d["providers"]) == 17, f"expected 17 providers, got {len(d[\"providers\"])}"'
+
+      - name: Smoke test installed service and protected routes
+        env:
+          IPMAN_PROVIDER_API_KEY: ci-smoke-test-key-that-is-at-least-32-characters
+          PORT: "8787"
+        run: |
+          ./provider-service/build/install/provider-service/bin/provider-service > /tmp/ipman-provider-service.log 2>&1 &
+          service_pid=$!
+          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8787/health > /tmp/ipman-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          jq -e '.ok == true and .service == "ipman-native-provider-service"' /tmp/ipman-health.json
+          unauthorized_status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8787/v1/providers)
+          test "$unauthorized_status" = "401"
+          curl --silent --show-error --fail \
+            -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" \
+            http://127.0.0.1:8787/v1/providers > /tmp/ipman-providers.json
+          jq -e '.providers | length == 17' /tmp/ipman-providers.json
