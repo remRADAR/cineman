@@ -67,6 +67,7 @@ test('app loads with the CinemaOS signal mark and responsive channel grid', asyn
   await expect(page.getByTestId('channel-item')).toHaveCount(2)
   await expect(page.getByTestId('channel-item').first()).toContainText('E2E One')
   await expect(page.getByTestId('tab-cinema')).toHaveText('Cinema')
+  await expect(page.getByTestId('site-footer')).toHaveText(/© \\d{4} REM/)
 })
 
 test('channel selection starts playback and reports time-to-first-frame', async ({ page }) => {
