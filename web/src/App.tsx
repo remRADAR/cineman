@@ -124,7 +124,7 @@ export default function App() {
   )
 
   return (
-    <div className="app">
+    <div className={`app ${tab === 'livetv' ? 'app--livetv' : ''}`}>
       <CinemaSignalPreloader />
       <header className="topbar">
         <CinemaSignalMark className="topbar-logo" />
