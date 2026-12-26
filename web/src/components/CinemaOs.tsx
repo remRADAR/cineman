@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CinemaPlayback } from './CinemaPlayback'
 import {
   backdropUrl,
   fetchDetail,
@@ -227,6 +228,7 @@ export function CinemaOs() {
                 {detail.tagline && <p className="tagline">{detail.tagline}</p>}
                 {detail.genres.length > 0 && <p className="genres">{detail.genres.join(' · ')}</p>}
                 <p>{detail.overview || 'No overview available.'}</p>
+                <CinemaPlayback detail={detail} />
                 <button className="import-button" onClick={() => setDetail(null)}>
                   Close
                 </button>
