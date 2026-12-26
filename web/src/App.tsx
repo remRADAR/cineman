@@ -249,6 +249,10 @@ export default function App() {
           </aside>
         </main>
       )}
+
+      <footer className="site-footer" data-testid="site-footer">
+        <span>© {new Date().getFullYear()} REM</span>
+      </footer>
     </div>
   )
 }
