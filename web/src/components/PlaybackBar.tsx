@@ -1,4 +1,4 @@
-import { useCallback, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useState, type RefObject } from 'react'
 
 type PlaybackBarProps = {
   videoRef: RefObject<HTMLVideoElement>
@@ -10,6 +10,26 @@ type PlaybackBarProps = {
 export function PlaybackBar({ videoRef, label = 'Playback options', className = '' }: PlaybackBarProps) {
   const [muted, setMuted] = useState(true)
   const [volume, setVolume] = useState(1)
+  const [isPlaying, setIsPlaying] = useState(false)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    setMuted(video.muted)
+    setVolume(video.volume)
+    setIsPlaying(!video.paused)
+    const onPlay = () => setIsPlaying(true)
+    const onPause = () => setIsPlaying(false)
+    const onVolume = () => { setMuted(video.muted); setVolume(video.volume) }
+    video.addEventListener('play', onPlay)
+    video.addEventListener('pause', onPause)
+    video.addEventListener('volumechange', onVolume)
+    return () => {
+      video.removeEventListener('play', onPlay)
+      video.removeEventListener('pause', onPause)
+      video.removeEventListener('volumechange', onVolume)
+    }
+  }, [videoRef])
   const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain')
   const [speed, setSpeed] = useState('1')
   const [notice, setNotice] = useState('')
@@ -78,7 +98,7 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
   return (
     <div className={`ipman-playbar ${className}`} aria-label={label}>
       <div className="ipman-playbar__main">
-        <button type="button" onClick={togglePlayback} aria-label="Play or pause">Play / Pause</button>
+        <button type="button" onClick={togglePlayback} aria-label="Play or pause">{isPlaying ? "Pause" : "Play"}</button>
         <button type="button" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? 'Unmute' : 'Mute'}</button>
         <label className="ipman-playbar__volume" aria-label="Volume">
           <span>VOL</span>
