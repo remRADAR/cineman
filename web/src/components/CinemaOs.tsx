@@ -12,7 +12,7 @@ import {
   type TmdbRow,
 } from '../lib/tmdb'
 
-/** Movies & Series tab: TMDB trending/popular rows, search and a detail view. */
+/** Cinema tab: TMDB trending/popular rows, search and a detail view. */
 export function CinemaOs() {
   const apiKey = tmdbApiKey()
   const [rows, setRows] = useState<TmdbRow[]>([])
@@ -73,7 +73,7 @@ export function CinemaOs() {
   if (!apiKey) {
     return (
       <main className="panel cinema" data-testid="cinemaos">
-        <h2>Movies & Series</h2>
+        <h2>Cinema</h2>
         <p className="muted" data-testid="cinemaos-no-key">
           The TMDB catalogue needs an API key. Set <code>VITE_TMDB_API_KEY</code> at build time (see web/README.md).
         </p>
@@ -99,10 +99,10 @@ export function CinemaOs() {
   return (
     <main className="panel cinema" data-testid="cinemaos">
       <div className="cinema-head">
-        <h2>Movies & Series</h2>
+        <h2>Cinema</h2>
         <input
           className="search cinema-search"
-          placeholder="Search movies and series"
+          placeholder="Search cinema"
           value={query}
           data-testid="cinema-search"
           onChange={(e) => {
