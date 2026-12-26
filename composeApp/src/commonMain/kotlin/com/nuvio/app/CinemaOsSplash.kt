@@ -9,7 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.ipman_wordmark
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,12 +58,10 @@ internal fun CinemaOsSplash(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "iPMAN TV",
-                color = colors.primary,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 3.sp,
+            Image(
+                painter = painterResource(Res.drawable.ipman_wordmark),
+                contentDescription = "iPMAN TV",
+                modifier = Modifier.width(260.dp),
             )
             Spacer(Modifier.height(10.dp))
             Text(
