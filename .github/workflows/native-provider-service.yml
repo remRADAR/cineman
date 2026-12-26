@@ -3,6 +3,7 @@ name: Native provider service
 on:
   pull_request:
     paths:
+      - ".github/workflows/native-provider-service.yml"
       - "provider-service/**"
       - "composeApp/src/**"
       - "composeApp/build.gradle.kts"
@@ -14,6 +15,7 @@ on:
     branches:
       - feat/ipman-tv-native-provider-service
     paths:
+      - ".github/workflows/native-provider-service.yml"
       - "provider-service/**"
       - "composeApp/src/**"
       - "composeApp/build.gradle.kts"
