@@ -1397,7 +1397,16 @@ kotlin {
 tasks.matching {
     it.name == "desktopProcessResources" || it.name == "processDesktopMainResources"
 }.configureEach {
-    dependsOn(":desktopSentry:generateSentryDebugMetaPropertiesjava")
+    // The standalone provider API consumes the desktop JVM source variant, but
+    // does not package the desktop application or its Sentry metadata resources.
+    // Avoid a dependency on the desktopSentry project when that module is
+    // intentionally excluded from the provider-service-only Gradle build.
+    val providerServiceOnly = providers.gradleProperty("ipmanProviderServiceOnly")
+        .map(String::toBoolean)
+        .getOrElse(false)
+    if (!providerServiceOnly) {
+        dependsOn(":desktopSentry:generateSentryDebugMetaPropertiesjava")
+    }
 }
 
 compose.desktop {
