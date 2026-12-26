@@ -59,11 +59,14 @@ test.beforeEach(async ({ page }) => {
   await stubCatalogue(page)
 })
 
-test('app loads and Live TV catalogue renders', async ({ page }) => {
+test('app loads with the CinemaOS signal mark and responsive channel grid', async ({ page }) => {
   await page.goto('/')
+  await expect(page.locator('.topbar-logo img')).toHaveAttribute('src', '/branding/ipman-logo.png')
   await expect(page.getByTestId('channel-list')).toBeVisible()
+  await expect(page.getByTestId('channel-list')).toHaveCSS('display', 'grid')
   await expect(page.getByTestId('channel-item')).toHaveCount(2)
   await expect(page.getByTestId('channel-item').first()).toContainText('E2E One')
+  await expect(page.getByTestId('tab-cinema')).toHaveText('Cinema')
 })
 
 test('channel selection starts playback and reports time-to-first-frame', async ({ page }) => {
