@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,10 +13,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ServerMatcherTest {
+    @BeforeTest
+    fun setUp() {
+        // No addon/TMDB network in tests: the matcher resolves titles from the fake server only.
+        ServerMatcher.installForTest(offlineMatcher())
+    }
+
     @AfterTest
     fun tearDown() {
         removeFakeServer()
         ServerMatcher.shared.clear()
+        ServerMatcher.installForTest(null)
     }
 
     @Test
@@ -111,4 +119,24 @@ class ServerMatcherTest {
         assertTrue(empty.streams.isEmpty())
         assertNull(empty.error)
     } }
+
+    @Test
+    fun installedTestMatcherNeverFetchesMetadata() = runTest { withContext(Dispatchers.Default) {
+        // The shared matcher is the offline one: a title with no cached name must not reach the network.
+        val provider = FakeServerProvider().apply { indexedIds["42"] = TrackingExternalIds(imdb = "tt0111161") }
+        val connection = installFakeServer(provider)
+
+        val request = ServerMatcher.shared.request("movie", "tt0111161", null, null)!!
+        assertNull(request.name)
+        assertEquals(listOf(ServerItemRef(connection.id, "42")), ServerMatcher.shared.match(connection, request, forceRefresh = false))
+    } }
+
+    @Test
+    fun installForTestRestoresTheProductionMatcher() {
+        val offline = ServerMatcher.shared
+        ServerMatcher.installForTest(null)
+        assertTrue(ServerMatcher.shared !== offline)
+        ServerMatcher.installForTest(offline)
+        assertTrue(ServerMatcher.shared === offline)
+    }
 }

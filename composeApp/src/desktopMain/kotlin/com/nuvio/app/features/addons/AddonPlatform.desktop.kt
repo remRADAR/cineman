@@ -3,7 +3,6 @@ package com.nuvio.app.features.addons
 import com.nuvio.app.core.storage.DesktopStorage
 import com.nuvio.app.core.network.IPv4FirstDns
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -155,10 +154,10 @@ private suspend fun executeTextRequest(
     awaitResponse(desktopHttpClient.newCall(request)).use { response ->
         val payload = readResponseBody(response.body)
         if (!response.isSuccessful) {
-            error(runBlocking { getString(Res.string.network_request_failed_http, response.code) })
+            error(getString(Res.string.network_request_failed_http, response.code))
         }
         if (payload.isBlank()) {
-            throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
+            throw IllegalStateException(getString(Res.string.network_empty_response_body))
         }
         payload
     }
