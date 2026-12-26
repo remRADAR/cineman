@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import Hls from 'hls.js'
 import type { StreamFormat } from '../lib/types'
 
@@ -10,7 +10,7 @@ interface PlayerProps {
   onBufferingEnd: () => void
   onProgress: (positionMs: number) => void
   onError: (message: string) => void
-  videoRef?: React.RefObject<HTMLVideoElement | null>
+  videoRef?: RefObject<HTMLVideoElement>
 }
 
 /**
