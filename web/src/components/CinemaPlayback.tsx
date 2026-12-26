@@ -125,9 +125,12 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
       const url = normalizeManifestUrl(manifestUrl)
       const manifest = await fetchJson<AddonManifest>(url)
       if (!manifest.name || !Array.isArray(manifest.resources)) throw new Error('The URL did not return a valid add-on manifest.')
-      const canStream = supportsStream(manifest, mediaType, contentId) ||
-        supportsStream(manifest, mediaType, String(detail.id))
-      if (!canStream) throw new Error('This add-on does not declare a compatible stream resource for this title type.')
+      const hasStreamResource = (manifest.resources ?? []).some((resource) => {
+        const name = typeof resource === 'string' ? resource : resource.name
+        const types = typeof resource === 'string' ? manifest.types ?? [] : resource.types ?? manifest.types ?? []
+        return name === 'stream' && types.some((type) => type === 'movie' || type === 'series')
+      })
+      if (!hasStreamResource) throw new Error('This add-on does not declare a movie or series stream resource.')
       setAddons((current) => current.some((item) => item.url === url) ? current : [...current, { url, name: manifest.name }])
       setManifestUrl('')
       setMessage(`Added ${manifest.name}. Select Find streams to query it.`)
