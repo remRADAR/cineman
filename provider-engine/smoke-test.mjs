@@ -56,13 +56,15 @@ async function call(path, extraEnv = {}) {
   const movie = await call("/v1/native/streams?tmdbId=550&type=movie");
   assert.equal(movie.status, 200, `movie streams status ${movie.status}`);
   const movieBody = await movie.json();
-  assert.ok(Array.isArray(movieBody.streams), "movie response must contain a streams array");
+  assert.ok(Array.isArray(movieBody.groups), "movie response must contain a groups array");
+  assert.equal(movieBody.type, "movie");
   assert.ok(!JSON.stringify(movieBody).includes(API_KEY), "API key must not appear in the response");
 
   const tv = await call("/v1/native/streams?tmdbId=1399&type=tv&season=1&episode=1");
   assert.equal(tv.status, 200, `tv streams status ${tv.status}`);
   const tvBody = await tv.json();
-  assert.ok(Array.isArray(tvBody.streams), "tv response must contain a streams array");
+  assert.ok(Array.isArray(tvBody.groups), "tv response must contain a groups array");
+  assert.equal(tvBody.type, "tv");
   assert.ok(!JSON.stringify(tvBody).includes(API_KEY), "API key must not appear in the response");
 }
 
