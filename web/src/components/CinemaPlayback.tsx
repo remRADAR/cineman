@@ -1,0 +1,222 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Hls from 'hls.js'
+import type { TmdbDetail } from '../lib/tmdb'
+
+type AddonManifest = {
+  id: string
+  name: string
+  resources: Array<string | { name: string; types?: string[]; idPrefixes?: string[] }>
+  types?: string[]
+  idPrefixes?: string[]
+}
+
+type StreamResult = {
+  name?: string
+  title?: string
+  description?: string
+  url?: string
+  behaviorHints?: { bingeGroup?: string; notWebReady?: boolean }
+}
+
+type SavedAddon = { url: string; name: string }
+
+const STORAGE_KEY = 'ipman.cinema.addons.v1'
+
+function readAddons(): SavedAddon[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.url === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function normalizeManifestUrl(raw: string): string {
+  const url = new URL(raw.trim())
+  if (url.protocol !== 'https:') throw new Error('Use an HTTPS add-on manifest URL.')
+  if (url.username || url.password) throw new Error('Credentials must not be embedded in the manifest URL.')
+  return url.toString()
+}
+
+function streamEndpoint(manifestUrl: string, mediaType: 'movie' | 'series', id: string) {
+  const manifest = new URL(manifestUrl)
+  const path = manifest.pathname.replace(/\\/manifest\\.json$/i, '').replace(/\\/$/, '')
+  const query = manifest.search
+  const encodedId = encodeURIComponent(id)
+  return `${manifest.origin}${path}/stream/${mediaType}/${encodedId}.json${query}`
+}
+
+function supportsStream(manifest: AddonManifest, type: 'movie' | 'series', id: string) {
+  const resources = manifest.resources ?? []
+  return resources.some((resource) => {
+    const name = typeof resource === 'string' ? resource : resource.name
+    const types = typeof resource === 'string' ? manifest.types ?? [] : resource.types ?? manifest.types ?? []
+    const prefixes = typeof resource === 'string' ? manifest.idPrefixes ?? [] : resource.idPrefixes ?? manifest.idPrefixes ?? []
+    return name === 'stream' && types.includes(type) && (prefixes.length === 0 || prefixes.some((prefix) => id.startsWith(prefix)))
+  })
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { headers: { Accept: 'application/json' } })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response.json() as Promise<T>
+}
+
+function playableUrl(raw: string | undefined): string | null {
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+    return url.toString()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Browser-side Stremio-compatible stream resolver.
+ * Providers are explicitly added by the operator; no third-party source is bundled or silently installed.
+ */
+export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
+  const [addons, setAddons] = useState<SavedAddon[]>(readAddons)
+  const [manifestUrl, setManifestUrl] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [streams, setStreams] = useState<Array<{ addon: string; stream: StreamResult; url: string }>>([])
+  const [season, setSeason] = useState(1)
+  const [episode, setEpisode] = useState(1)
+  const [selected, setSelected] = useState<{ url: string; label: string } | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  const mediaType = detail.mediaType === 'movie' ? 'movie' : 'series'
+  const contentId = useMemo(() => `tmdb:${detail.id}`, [detail.id])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(addons))
+  }, [addons])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !selected) return
+    let hls: Hls | null = null
+    const isHls = /\\.m3u8(?:$|[?#])/i.test(selected.url)
+    if (isHls && !video.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true, backBufferLength: 30 })
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) setMessage(`Playback failed: ${data.details}`)
+      })
+      hls.loadSource(selected.url)
+      hls.attachMedia(video)
+    } else {
+      video.src = selected.url
+    }
+    video.play().catch(() => setMessage('Press Play in the player controls to begin playback.'))
+    return () => {
+      hls?.destroy()
+      video.removeAttribute('src')
+      video.load()
+    }
+  }, [selected])
+
+  async function addAddon() {
+    setBusy(true)
+    setMessage('')
+    try {
+      const url = normalizeManifestUrl(manifestUrl)
+      const manifest = await fetchJson<AddonManifest>(url)
+      if (!manifest.name || !Array.isArray(manifest.resources)) throw new Error('The URL did not return a valid add-on manifest.')
+      const canStream = supportsStream(manifest, mediaType, contentId) ||
+        supportsStream(manifest, mediaType, String(detail.id))
+      if (!canStream) throw new Error('This add-on does not declare a compatible stream resource for this title type.')
+      setAddons((current) => current.some((item) => item.url === url) ? current : [...current, { url, name: manifest.name }])
+      setManifestUrl('')
+      setMessage(`Added ${manifest.name}. Select Find streams to query it.`)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not add this provider.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function findStreams() {
+    setBusy(true)
+    setMessage('')
+    setStreams([])
+    setSelected(null)
+    const idCandidates = [contentId, String(detail.id)]
+    const found: Array<{ addon: string; stream: StreamResult; url: string }> = []
+    const failures: string[] = []
+    for (const addon of addons) {
+      try {
+        const manifest = await fetchJson<AddonManifest>(addon.url)
+        const id = idCandidates.find((candidate) => supportsStream(manifest, mediaType, candidate))
+        if (!id) continue
+        const resourceId = mediaType === 'movie' ? id : `${id}:${season}:${episode}`
+        const endpoint = streamEndpoint(addon.url, mediaType, resourceId)
+        const data = await fetchJson<{ streams?: StreamResult[] }>(endpoint)
+        for (const stream of data.streams ?? []) {
+          const url = playableUrl(stream.url)
+          if (url) found.push({ addon: addon.name, stream, url })
+        }
+      } catch (error) {
+        failures.push(`${addon.name}: ${error instanceof Error ? error.message : 'request failed'}`)
+      }
+    }
+    setStreams(found)
+    setMessage(found.length
+      ? `Found ${found.length} playable web source(s).`
+      : failures.length
+        ? `No playable sources returned. ${failures.join(' · ')}. A browser CORS restriction may also block this provider.`
+        : 'No compatible playable sources were returned for this title and episode.')
+    setBusy(false)
+  }
+
+  return (
+    <section className="cinema-playback" data-testid="cinema-playback">
+      <div className="cinema-playback__heading">
+        <h3>Watch</h3>
+        <span>Playable sources</span>
+      </div>
+
+      {mediaType === 'series' && (
+        <div className="cinema-playback__episode">
+          <label>Season <input type="number" min="1" max={Math.max(1, detail.seasons ?? 1)} value={season} onChange={(event) => setSeason(Math.max(1, Number(event.target.value) || 1))} /></label>
+          <label>Episode <input type="number" min="1" value={episode} onChange={(event) => setEpisode(Math.max(1, Number(event.target.value) || 1))} /></label>
+        </div>
+      )}
+
+      {selected && (
+        <div className="cinema-playback__player">
+          <div className="cinema-playback__now">Now playing · {selected.label}</div>
+          <video ref={videoRef} controls playsInline preload="metadata" />
+        </div>
+      )}
+
+      <div className="cinema-playback__sources">
+        {streams.map((item, index) => (
+          <button key={`${item.addon}-${index}-${item.url}`} onClick={() => setSelected({ url: item.url, label: item.stream.name || item.stream.title || item.addon })}>
+            <span>{item.stream.name || item.stream.title || 'Play source'}</span>
+            <small>{item.addon}{item.stream.description ? ` · ${item.stream.description}` : ''}</small>
+          </button>
+        ))}
+      </div>
+
+      <button className="cinema-playback__find" disabled={busy || addons.length === 0} onClick={() => void findStreams()}>
+        {busy ? 'Checking sources…' : 'Find streams'}
+      </button>
+      {message && <p className="cinema-playback__message" role="status">{message}</p>}
+
+      <details className="cinema-playback__providers">
+        <summary>Manage streaming providers</summary>
+        <p>Connect only add-ons you are authorized to use. The provider must support the Stremio stream resource and allow browser access (CORS).</p>
+        <div className="cinema-playback__add">
+          <input aria-label="Add-on manifest URL" placeholder="https://provider.example/manifest.json" value={manifestUrl} onChange={(event) => setManifestUrl(event.target.value)} />
+          <button disabled={busy || !manifestUrl.trim()} onClick={() => void addAddon()}>Add provider</button>
+        </div>
+        {addons.length > 0 ? (
+          <ul>{addons.map((addon) => <li key={addon.url}><span>{addon.name}</span><button onClick={() => setAddons((current) => current.filter((item) => item.url !== addon.url))}>Remove</button></li>)}</ul>
+        ) : <p>No streaming providers connected.</p>}
+      </details>
+    </section>
+  )
+}
