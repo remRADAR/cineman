@@ -64,41 +64,19 @@ jobs:
           test "$authorized_status" = "200"
           python3 -c 'import json; d=json.load(open("/tmp/ipman-providers.json")); assert len(d["providers"]) == 17, f"expected 17 providers, got {len(d[\"providers\"])}"'
 
-      - name: Smoke test installed service and protected routes
-        env:
-          IPMAN_PROVIDER_API_KEY: ci-smoke-test-key-that-is-at-least-32-characters
-          PORT: "8787"
-        run: |
-          ./provider-service/build/install/provider-service/bin/provider-service > /tmp/ipman-provider-service.log 2>&1 &
-          service_pid=$!
-          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:8787/health > /tmp/ipman-health.json; then
-              break
-            fi
-            sleep 1
-          done
-          jq -e '.ok == true and .service == "ipman-native-provider-service"' /tmp/ipman-health.json
-          unauthorized_status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8787/v1/providers)
-          test "$unauthorized_status" = "401"
-          curl --silent --show-error --fail \
-            -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" \
-            http://127.0.0.1:8787/v1/providers > /tmp/ipman-providers.json
-          jq -e '.providers | length == 17' /tmp/ipman-providers.json
-
           docker build --file provider-service/Dockerfile --tag ipman-native-provider-service:ci .
           docker run --detach --name ipman-provider-container-ci \
-            --publish 8788:8787 \
+            --publish 18788:8787 \
             --env IPMAN_PROVIDER_API_KEY="$IPMAN_PROVIDER_API_KEY" \
             ipman-native-provider-service:ci
-          trap 'docker rm --force ipman-provider-container-ci >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:8788/health > /tmp/ipman-container-health.json; then
+            if curl --silent --fail http://127.0.0.1:18788/health >/tmp/ipman-container-health.json; then
               break
             fi
             sleep 1
           done
-          jq -e '.ok == true' /tmp/ipman-container-health.json
+          python3 -c 'import json; d=json.load(open("/tmp/ipman-container-health.json")); assert d["ok"] is True'
           curl --silent --show-error --fail \
             -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" \
-            http://127.0.0.1:8788/v1/providers | jq -e '.providers | length == 17'
+            http://127.0.0.1:18788/v1/providers | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["providers"]) == 17'
+          docker rm --force ipman-provider-container-ci >/dev/null
