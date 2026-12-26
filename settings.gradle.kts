@@ -33,6 +33,7 @@ dependencyResolutionManagement {
 }
 
 include(":composeApp")
+include(":provider-service")
 include(":androidApp")
 include(":desktopSentry")
 if (!System.getProperty("os.name").contains("win", ignoreCase = true)) {
