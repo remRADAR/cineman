@@ -69,9 +69,16 @@ val cleanLegacyLinuxNativeResource by tasks.registering(Delete::class) {
     delete(layout.projectDirectory.dir("src/jvmMain/resources/composemediaplayer/native/linux-x86-64"))
 }
 
+// The standalone JVM provider service consumes this module's Kotlin classes only;
+// it never plays media, so the Linux native player bridge (cmake + libmpv) is not
+// built in provider-service-only builds. Normal desktop builds are unchanged.
+val providerServiceOnly = providers.gradleProperty("ipmanProviderServiceOnly")
+    .map(String::toBoolean)
+    .getOrElse(false)
+
 val buildNativeLinux by tasks.registering(Exec::class) {
     val nativeDir = layout.projectDirectory.dir("src/jvmMain/native/linux")
-    enabled = Os.isFamily(Os.FAMILY_UNIX) && !Os.isFamily(Os.FAMILY_MAC)
+    enabled = Os.isFamily(Os.FAMILY_UNIX) && !Os.isFamily(Os.FAMILY_MAC) && !providerServiceOnly
     dependsOn(cleanLegacyLinuxNativeResource)
     inputs.dir(nativeDir)
     outputs.dir(generatedNativeLibraryDir)
