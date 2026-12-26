@@ -17,26 +17,26 @@
     </style>
 
     <style name="Theme.Nuvio.Splash.ArcticBlue" parent="@style/Theme.Nuvio.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon_arctic_blue</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon</item>
     </style>
 
     <style name="Theme.Nuvio.Splash.Emerald" parent="@style/Theme.Nuvio.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon_emerald</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon</item>
     </style>
 
     <style name="Theme.Nuvio.Splash.RoseGold" parent="@style/Theme.Nuvio.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon_rose_gold</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon</item>
     </style>
 
     <style name="Theme.Nuvio.Splash.Copper" parent="@style/Theme.Nuvio.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon_copper</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon</item>
     </style>
 
     <style name="Theme.Nuvio.Splash.Graphite" parent="@style/Theme.Nuvio.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon_graphite</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon</item>
     </style>
 
     <style name="Theme.Nuvio.Splash.Gold" parent="@style/Theme.Nuvio.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon_gold</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ipman_icon</item>
     </style>
 </resources>
