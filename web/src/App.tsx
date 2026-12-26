@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinemaOs } from './components/CinemaOs'
 import { CinemaSignalMark, CinemaSignalPreloader } from './components/CinemaSignal'
 import { Player } from './components/Player'
+import { PlaybackBar } from './components/PlaybackBar'
 import { PlaylistImport } from './components/PlaylistImport'
 import { loadCatalogue } from './lib/catalogue'
 import { loadPlaylists, savePlaylists, type ImportedPlaylist } from './lib/playlists'
@@ -24,6 +25,7 @@ export default function App() {
   const [status, setStatus] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
 
+  const liveVideoRef = useRef<HTMLVideoElement>(null)
   const guard = useRef(new ZapSessionGuard())
   const router = useRef(new StreamRouter(createHttpStreamValidator()))
   const telemetry = useRef(new PlaybackTelemetry())
@@ -155,6 +157,7 @@ export default function App() {
               <Player
                 url={playing.route.source.url}
                 format={playing.route.format}
+                videoRef={liveVideoRef}
                 onFirstFrame={onFirstFrame}
                 onBufferingStart={() => telemetry.current.bufferingStart()}
                 onBufferingEnd={() => telemetry.current.bufferingEnd()}
@@ -166,6 +169,7 @@ export default function App() {
                 {status || 'Select a channel'}
               </div>
             )}
+            {playing && <PlaybackBar videoRef={liveVideoRef} label="Live TV playback options" />}
             {error && (
               <div className="error" role="alert" data-testid="livetv-error">
                 {error}
@@ -202,18 +206,20 @@ export default function App() {
                 ))}
               </ul>
             )}
-            <input
-              className="search"
-              placeholder="Search channels"
-              value={query}
-              data-testid="channel-search"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <select className="group" value={group} onChange={(e) => setGroup(e.target.value)}>
-              {groups.map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
+            <div className="channel-filters">
+              <input
+                className="search"
+                placeholder="Search channels"
+                value={query}
+                data-testid="channel-search"
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <select className="group" value={group} onChange={(e) => setGroup(e.target.value)}>
+                {groups.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+            </div>
             <ul className="channels" data-testid="channel-list">
               {visible.slice(0, visibleLimit).map((c) => (
                 <li key={c.id}>

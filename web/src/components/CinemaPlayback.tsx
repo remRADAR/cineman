@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import type { TmdbDetail } from '../lib/tmdb'
+import { PlaybackBar } from './PlaybackBar'
 
 type AddonManifest = {
   id: string
@@ -237,7 +238,8 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
       {selected && (
         <div className="cinema-playback__player">
           <div className="cinema-playback__now">Now playing · {selected.label}</div>
-          <video ref={videoRef} controls playsInline preload="metadata" />
+          <video ref={videoRef} playsInline preload="metadata" />
+          <PlaybackBar videoRef={videoRef} label="Cinema playback options" />
         </div>
       )}
 
