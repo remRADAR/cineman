@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinemaOs } from './components/CinemaOs'
+import { CinemaSignalMark, CinemaSignalPreloader } from './components/CinemaSignal'
 import { Player } from './components/Player'
 import { PlaylistImport } from './components/PlaylistImport'
 import { loadCatalogue } from './lib/catalogue'
@@ -124,15 +125,16 @@ export default function App() {
 
   return (
     <div className="app">
+      <CinemaSignalPreloader />
       <header className="topbar">
-        <span className="brand">iPMAN</span>
+        <CinemaSignalMark className="topbar-logo" />
         <nav>
           <button
             className={tab === 'cinema' ? 'active' : ''}
             data-testid="tab-cinema"
             onClick={() => setTab('cinema')}
           >
-            Movies & Series
+            Cinema
           </button>
           <button
             className={tab === 'livetv' ? 'active' : ''}
@@ -219,10 +221,19 @@ export default function App() {
                     className={playing?.channel.id === c.id ? 'channel active' : 'channel'}
                     data-testid="channel-item"
                     onClick={() => selectChannel(c)}
+                    aria-label={`Play ${c.name}`}
                   >
-                    {c.logoUrl && <img src={c.logoUrl} alt="" loading="lazy" />}
-                    <span>{c.name}</span>
-                    <small>{c.quality}</small>
+                    <span className="channel-logo">
+                      {c.logoUrl ? (
+                        <img src={c.logoUrl} alt="" loading="lazy" />
+                      ) : (
+                        <span className="channel-logo-fallback">{c.name.slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </span>
+                    <span className="channel-meta">
+                      <span className="channel-name">{c.name}</span>
+                      <small>{c.quality || c.group}</small>
+                    </span>
                   </button>
                 </li>
               ))}
