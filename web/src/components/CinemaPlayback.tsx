@@ -40,7 +40,7 @@ function normalizeManifestUrl(raw: string): string {
 
 function streamEndpoint(manifestUrl: string, mediaType: 'movie' | 'series', id: string) {
   const manifest = new URL(manifestUrl)
-  const path = manifest.pathname.replace(/\\/manifest\\.json$/i, '').replace(/\\/$/, '')
+  const path = manifest.pathname.replace(/\/manifest\.json$/i, '').replace(/\/$/, '')
   const query = manifest.search
   const encodedId = encodeURIComponent(id)
   return `${manifest.origin}${path}/stream/${mediaType}/${encodedId}.json${query}`
