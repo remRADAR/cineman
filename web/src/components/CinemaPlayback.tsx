@@ -170,26 +170,67 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     const failures: string[] = []
     try {
       if (PROVIDER_API_URL) {
-        const data = await fetchJson<{ streams: ResolvedStream[]; errors: string[] }>(
-          `${PROVIDER_API_URL}/v1/resolve`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              providers: addons.map((addon) => ({ name: addon.name, url: addon.url })),
-              media: { ids: idCandidates, mediaType, season, episode },
-            }),
-          },
-        )
-        for (const item of data.streams ?? []) {
-          const url = playableUrl(item.url)
-          if (url) found.push({
-            addon: item.provider,
-            stream: { name: item.name, title: item.title, description: item.description, url },
-            url,
-          })
+        if (addons.length > 0) {
+          try {
+            const data = await fetchJson<{ streams: ResolvedStream[]; errors: string[] }>(
+              `${PROVIDER_API_URL}/v1/resolve`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  providers: addons.map((addon) => ({ name: addon.name, url: addon.url })),
+                  media: { ids: idCandidates, mediaType, season, episode },
+                }),
+              },
+            )
+            for (const item of data.streams ?? []) {
+              const url = playableUrl(item.url)
+              if (url) found.push({
+                addon: item.provider,
+                stream: { name: item.name, title: item.title, description: item.description, url },
+                url,
+              })
+            }
+            failures.push(...(data.errors ?? []))
+          } catch (error) {
+            failures.push(`Connected add-ons: ${error instanceof Error ? error.message : 'lookup failed'}`)
+          }
         }
-        failures.push(...(data.errors ?? []))
+
+        try {
+          const nativeUrl = new URL(`${PROVIDER_API_URL}/v1/native/streams`)
+          nativeUrl.searchParams.set('tmdbId', String(detail.id))
+          nativeUrl.searchParams.set('type', mediaType === 'movie' ? 'movie' : 'tv')
+          if (mediaType === 'series') {
+            nativeUrl.searchParams.set('season', String(season))
+            nativeUrl.searchParams.set('episode', String(episode))
+          }
+          const native = await fetchJson<{
+            groups: Array<{ providerId: string; streams: Array<{
+              title: string; name?: string; url: string; quality?: string; size?: string;
+              language?: string; provider?: string; type?: string;
+            }> }>
+          }>(nativeUrl.toString())
+          for (const group of native.groups ?? []) {
+            for (const item of group.streams ?? []) {
+              const url = playableUrl(item.url)
+              if (!url) continue
+              const label = item.provider || group.providerId.replace(/^cinemaos-/, '')
+              found.push({
+                addon: label,
+                stream: {
+                  name: item.name || item.title,
+                  title: item.title,
+                  description: [item.quality, item.size, item.language].filter(Boolean).join(' · '),
+                  url,
+                },
+                url,
+              })
+            }
+          }
+        } catch (error) {
+          failures.push(`Built-in sources: ${error instanceof Error ? error.message : 'lookup failed'}`)
+        }
       } else {
         for (const addon of addons) {
           try {
@@ -250,14 +291,14 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
         ))}
       </div>
 
-      <button className="cinema-playback__find" disabled={busy || addons.length === 0} onClick={() => void findStreams()}>
+      <button className="cinema-playback__find" disabled={busy || (!PROVIDER_API_URL && addons.length === 0)} onClick={() => void findStreams()}>
         {busy ? 'Checking sources…' : 'Find streams'}
       </button>
       {message && <p className="cinema-playback__message" role="status">{message}</p>}
 
       <details className="cinema-playback__providers">
         <summary>Manage streaming providers</summary>
-        <p>Connect only add-ons you are authorized to use. The provider must support the Stremio stream resource and return browser-playable HTTP(S) URLs.</p>
+        <p>Built-in native sources are checked automatically when the provider engine is configured. You can also connect add-ons you are authorized to use; they must return browser-playable HTTP(S) URLs.</p>
         <div className="cinema-playback__add">
           <input aria-label="Add-on manifest URL" placeholder="https://provider.example/manifest.json" value={manifestUrl} onChange={(event) => setManifestUrl(event.target.value)} />
           <button disabled={busy || !manifestUrl.trim()} onClick={() => void addAddon()}>Add provider</button>

@@ -7,6 +7,9 @@ Cloudflare Worker API for resolving explicitly connected, authorised Stremio-com
 - `GET /health` — service health.
 - `GET /v1/manifest?url=<https-provider-manifest>` — validates and returns a provider manifest.
 - `POST /v1/resolve` — resolves movie or series streams from up to 10 connected providers.
+- `GET /v1/native/providers` — proxies the built-in Kotlin/JVM provider registry.
+- `GET /v1/native/streams?tmdbId=550&type=movie` — proxies native movie stream lookup.
+- `GET /v1/native/streams?tmdbId=1399&type=tv&season=1&episode=1` — proxies native episode stream lookup.
 
 ## Request
 
@@ -38,3 +41,15 @@ The response contains provider labels and browser-playable HTTP(S) stream URLs. 
 ## Deploy
 
 Upload `worker.js` as an ES module to the Cloudflare Worker named `ipman-provider-engine`. Keep the worker on its `workers.dev` hostname for staging until its API behavior and the iPMAN TV client integration are verified. Do not bind a production custom domain as part of staging.
+
+
+## Native JVM service gateway
+
+Configure these Worker secrets/variables only after the JVM service has been built and deployed:
+
+- `NATIVE_PROVIDER_SERVICE_URL` — public HTTPS base URL of the JVM service.
+- `NATIVE_PROVIDER_SERVICE_API_KEY` — secret shared with `IPMAN_PROVIDER_API_KEY` on the JVM service.
+
+The browser calls the Worker endpoints above. The Worker adds the service credential server-to-server; the credential must never be sent to the browser. If either binding is absent, native routes return HTTP 503 rather than silently falling back to a different provider source.
+
+The native JVM service implementation and its deployment contract are in `provider-service/`. It is not yet a production endpoint: build, runtime smoke test, and secret configuration are required before these routes become operational.
