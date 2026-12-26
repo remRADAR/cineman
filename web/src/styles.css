@@ -1274,3 +1274,13 @@ body {
     border-top: var(--border-thin) solid var(--color-border-default);
   }
 }
+
+
+/* Header navigation sits at the far edge, independent of the brand mark. */
+.topbar {
+  justify-content: space-between;
+}
+.topbar nav {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
