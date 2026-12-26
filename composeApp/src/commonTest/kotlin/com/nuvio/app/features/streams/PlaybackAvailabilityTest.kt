@@ -54,6 +54,19 @@ class PlaybackAvailabilityTest {
         ))
     }
 
+    @Test
+    fun `built in native provider enables supported catalog ids`() {
+        assertTrue(
+            hasCompatiblePlaybackSource(
+                addons = emptyList(),
+                plugins = PluginsUiState(),
+                type = "movie",
+                videoId = "tt123",
+                nativeProviders = listOf(NativeCinemaProvider("builtin", "Built-in Cinema", 5_000L)),
+            ),
+        )
+    }
+
     private fun available(
         addons: List<ManagedAddon> = emptyList(),
         plugins: PluginsUiState = PluginsUiState(),

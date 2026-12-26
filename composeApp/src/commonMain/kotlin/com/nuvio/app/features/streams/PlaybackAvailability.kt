@@ -26,9 +26,10 @@ internal fun hasCompatiblePlaybackSource(
     plugins: PluginsUiState,
     type: String,
     videoId: String,
+    nativeProviders: List<NativeCinemaProvider> = emptyList(),
 ): Boolean = addons.any { it.enabled && it.manifest?.supportsStream(type, videoId) == true } ||
     (plugins.pluginsEnabled && plugins.scrapers.any { it.enabled && it.supportsType(type) }) ||
-    (supportsNativeSources(type, videoId) && NativeCinemaSources.providers().isNotEmpty())
+    (supportsNativeSources(type, videoId) && nativeProviders.isNotEmpty())
 
 internal class PlaybackAvailability(
     private val addons: List<ManagedAddon>,

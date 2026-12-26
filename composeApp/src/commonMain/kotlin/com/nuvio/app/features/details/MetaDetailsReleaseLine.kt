@@ -43,6 +43,6 @@ fun formatMetaReleaseLineForDetails(meta: MetaDetails): String? {
             if (endYear == startYear) startYear.toString()
             else "$startYear - $endYear"
         isEndedSeriesStatus(meta.status) -> startYear.toString()
-        else -> fullReleaseDateOrNull(raw) ?: "$startYear -"
+        else -> "$startYear -"
     }
 }

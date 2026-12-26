@@ -3,16 +3,36 @@ name: iPMAN Android Native Validation
 on:
   push:
     branches:
-      - feat/native-live-tv-integration
+      - main
+    paths:
+      - "androidApp/**"
+      - "composeApp/**"
+      - "gradle/**"
+      - "gradlew"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/android-validation.yml"
   pull_request:
     branches:
+      - main
       - cinemaos
+    paths:
+      - "androidApp/**"
+      - "composeApp/**"
+      - "gradle/**"
+      - "gradlew"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/android-validation.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ipman-android-validation-${{ github.ref }}
+  group: ipman-android-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:

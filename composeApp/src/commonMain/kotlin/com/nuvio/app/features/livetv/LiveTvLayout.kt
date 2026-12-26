@@ -2,15 +2,14 @@ package com.nuvio.app.features.livetv
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.desktopPageHorizontalPaddingForWidth
 
 /** Fixed content canvas limit prevents Live TV controls from stretching on ultrawide displays. */
 internal val LiveTvMaxContentWidth = 1440.dp
 
-/** Viewport gutters tuned for handset, tablet, TV and desktop breakpoints. */
-internal fun liveTvHorizontalPadding(maxWidth: Dp): Dp = when {
-    maxWidth >= 1600.dp -> 56.dp
-    maxWidth >= 1200.dp -> 44.dp
-    maxWidth >= 840.dp -> 32.dp
-    maxWidth >= 600.dp -> 24.dp
-    else -> 16.dp
-}
+/**
+ * Viewport gutters for Live TV. Consolidated onto the shared [desktopPageHorizontalPaddingForWidth]
+ * ladder (16 / 24 / 28 / 32) so Live TV aligns with every other top-level page.
+ */
+internal fun liveTvHorizontalPadding(maxWidth: Dp): Dp =
+    desktopPageHorizontalPaddingForWidth(maxWidth.value)

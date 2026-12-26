@@ -767,7 +767,7 @@ private fun TabletTopPillItem(
                     },
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Clip,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1067,7 +1067,7 @@ private fun DesktopSidebarProfileTrigger(
                         color = tokens.colors.textPrimary,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1146,7 +1146,7 @@ private fun DesktopSidebarItem(
                         color = contentColor,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

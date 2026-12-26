@@ -67,7 +67,7 @@ class LinuxMprisPlayerTest {
             player.setMetadata("Severance", "S2 E3", null)
             val metadata = properties.GetAll(LinuxMprisPlayer.PLAYER_INTERFACE).getValue("Metadata").value as Map<*, *>
             assertEquals("Severance", (metadata["xesam:title"] as Variant<*>).value)
-            assertEquals("Nuvio", properties.get(LinuxMprisPlayer.ROOT_INTERFACE, "Identity"))
+            assertEquals("CinemaOS", properties.get(LinuxMprisPlayer.ROOT_INTERFACE, "Identity"))
         } finally {
             player.close()
         }

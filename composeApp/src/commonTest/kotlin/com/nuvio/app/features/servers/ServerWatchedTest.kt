@@ -7,16 +7,24 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ServerWatchedTest {
+    @BeforeTest
+    fun setUp() {
+        // No addon/TMDB network in tests: the matcher resolves titles from the fake server only.
+        ServerMatcher.installForTest(offlineMatcher())
+    }
+
     @AfterTest
     fun tearDown() {
         removeFakeServer()
         ServerMatcher.shared.clear()
+        ServerMatcher.installForTest(null)
     }
 
     private fun movie(id: String) = WatchedItem(id = id, type = "movie", name = "", markedAtEpochMs = 0L)

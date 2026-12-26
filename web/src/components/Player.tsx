@@ -1,0 +1,82 @@
+import { useEffect, useRef } from 'react'
+import Hls from 'hls.js'
+import type { StreamFormat } from '../lib/types'
+
+interface PlayerProps {
+  url: string
+  format: StreamFormat
+  onFirstFrame: () => void
+  onBufferingStart: () => void
+  onBufferingEnd: () => void
+  onProgress: (positionMs: number) => void
+  onError: (message: string) => void
+}
+
+/**
+ * Browser player: native <video> where HLS is supported (Safari/iOS),
+ * HLS.js (MSE) elsewhere. Autoplay is attempted muted first because browsers
+ * block unmuted autoplay without a user gesture.
+ */
+export function Player({
+  url,
+  format,
+  onFirstFrame,
+  onBufferingStart,
+  onBufferingEnd,
+  onProgress,
+  onError,
+}: PlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    let hls: Hls | null = null
+    let firstFrame = false
+
+    const handlePlaying = () => {
+      if (!firstFrame) {
+        firstFrame = true
+        onFirstFrame()
+      }
+      onBufferingEnd()
+    }
+    const handleWaiting = () => onBufferingStart()
+    const handleTime = () => onProgress(video.currentTime * 1000)
+    const handleError = () => onError(video.error?.message ?? 'Playback error')
+
+    video.addEventListener('playing', handlePlaying)
+    video.addEventListener('waiting', handleWaiting)
+    video.addEventListener('timeupdate', handleTime)
+    video.addEventListener('error', handleError)
+
+    const isHls = format === 'hls' || /\.m3u8(\?|$)/i.test(url)
+    if (isHls && !video.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
+      hls = new Hls({ lowLatencyMode: true, enableWorker: true, backBufferLength: 30 })
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data.fatal) onError(`HLS ${data.type}: ${data.details}`)
+      })
+      hls.loadSource(url)
+      hls.attachMedia(video)
+    } else {
+      video.src = url
+    }
+
+    video.muted = true
+    video.play().catch(() => {
+      /* autoplay blocked — the UI shows a play button */
+    })
+
+    return () => {
+      video.removeEventListener('playing', handlePlaying)
+      video.removeEventListener('waiting', handleWaiting)
+      video.removeEventListener('timeupdate', handleTime)
+      video.removeEventListener('error', handleError)
+      hls?.destroy()
+      video.removeAttribute('src')
+      video.load()
+    }
+  }, [url, format, onFirstFrame, onBufferingStart, onBufferingEnd, onProgress, onError])
+
+  return <video ref={videoRef} className="player" playsInline controls />
+}

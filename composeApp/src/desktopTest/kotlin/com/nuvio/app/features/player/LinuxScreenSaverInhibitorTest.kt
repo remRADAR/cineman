@@ -60,7 +60,7 @@ class LinuxScreenSaverInhibitorTest {
         LinuxScreenSaverInhibitor.acquire(address, target).close()
 
         assertEquals(
-            listOf(listOf("Inhibit", "Nuvio", "Media playback"), listOf("UnInhibit", UInt32.MAX_VALUE)),
+            listOf(listOf("Inhibit", "CinemaOS", "Media playback"), listOf("UnInhibit", UInt32.MAX_VALUE)),
             calls.toList(),
         )
     }
@@ -83,7 +83,7 @@ class LinuxScreenSaverInhibitorTest {
         LinuxScreenSaverInhibitor.acquire(address, target).close()
 
         assertEquals(
-            listOf(listOf("Inhibit", "Nuvio", 0L, "Media playback", 12L), listOf("Uninhibit", 7L)),
+            listOf(listOf("Inhibit", "CinemaOS", 0L, "Media playback", 12L), listOf("Uninhibit", 7L)),
             calls.toList(),
         )
     }

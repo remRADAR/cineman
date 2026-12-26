@@ -3,6 +3,7 @@ package com.nuvio.app.features.search
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonResource
 import com.nuvio.app.features.addons.ManagedAddon
+import com.nuvio.app.features.servers.ServerRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -128,6 +129,7 @@ class SearchRequestStateTest {
         )
 
         try {
+            ServerRepository.clearLocalState()
             SearchRepository.reset()
             SearchRepository.search(query = "movie", addons = listOf(loadedAddon, pendingAddon))
             SearchRepository.refreshDiscover(addons = listOf(loadedAddon, pendingAddon))
@@ -147,6 +149,7 @@ class SearchRequestStateTest {
             )
         } finally {
             SearchRepository.reset()
+            ServerRepository.clearLocalState()
         }
     }
 
