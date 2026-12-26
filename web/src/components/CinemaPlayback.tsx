@@ -100,7 +100,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     const video = videoRef.current
     if (!video || !selected) return
     let hls: Hls | null = null
-    const isHls = /\\.m3u8(?:$|[?#])/i.test(selected.url)
+    const isHls = new URL(selected.url).pathname.toLowerCase().endsWith('.m3u8')
     if (isHls && !video.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true, backBufferLength: 30 })
       hls.on(Hls.Events.ERROR, (_event, data) => {
