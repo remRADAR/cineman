@@ -56,6 +56,9 @@ import com.nuvio.app.core.ui.LocalNuvioNavBarScrollState
 import com.nuvio.app.core.ui.NuvioNavBarScrollState
 import com.nuvio.app.core.ui.NuvioClassicNavigationBar
 import com.nuvio.app.core.ui.DesktopNavigationBar
+import com.nuvio.app.core.ui.ShellLayoutClass
+import com.nuvio.app.core.ui.TvShell
+import com.nuvio.app.core.ui.shellLayoutClassFor
 import com.nuvio.app.core.ui.DesktopBrowseMenu
 import com.nuvio.app.core.ui.FloatingNavigationBar
 import com.nuvio.app.core.ui.FloatingNavigationItem
@@ -109,6 +112,12 @@ internal fun MainTabsDestination(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenWidth = maxWidth
+        val shellLayoutClass = shellLayoutClassFor(
+            widthDp = screenWidth.value,
+            isTelevision = isTelevision,
+            isDesktop = isDesktop,
+        )
+        val isTvLayout = shellLayoutClass == ShellLayoutClass.Tv
         val isTabletLayout = useTabletFloatingTabBar || screenWidth >= 768.dp
         val baseActions = remember(actions, isTabletLayout) { actions(isTabletLayout) }
         var showProviders by rememberSaveable(state.profileId) { mutableStateOf(false) }
@@ -143,14 +152,16 @@ internal fun MainTabsDestination(
         } else {
             liquidGlassNativeTabBarSupported && liquidGlassNativeTabBarEnabled && initialHomeReady
         }
-        val useDesktopSidebar = isDesktop &&
+        val useDesktopSidebar = (isDesktop &&
             isTabletLayout &&
             !useNativeBottomTabs &&
             !providerPageOpen &&
-            desktopNavigationLayout == DesktopNavigationLayout.Sidebar
+            desktopNavigationLayout == DesktopNavigationLayout.Sidebar) || isTvLayout
         val useDesktopTopBar = isDesktop && !useNativeBottomTabs && !useDesktopSidebar
         val useFloatingTopBar = !isDesktop && isTabletLayout && !useNativeBottomTabs
-        val topChromePadding = if (useFloatingTopBar || useDesktopTopBar) {
+        val topChromePadding = if (isTvLayout) {
+            TvShell.topChromePadding
+        } else if (useFloatingTopBar || useDesktopTopBar) {
             val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             if (useDesktopTopBar) {
                 statusBarPadding + 48.dp + 64.dp
@@ -170,7 +181,9 @@ internal fun MainTabsDestination(
         val homeCatalogSettingsUiState by remember { HomeCatalogSettingsRepository.uiState }.collectAsStateWithLifecycle()
 
         val isSidebarAlwaysExpanded = useDesktopSidebar && navBarStyleSetting == NavBarStyle.EXPANDED
-        val contentStartPadding = if (useDesktopSidebar) {
+        val contentStartPadding = if (isTvLayout) {
+            TvShell.railWidth
+        } else if (useDesktopSidebar) {
             if (isSidebarAlwaysExpanded) DesktopSidebarExpandedWidth else DesktopSidebarCollapsedWidth
         } else {
             0.dp
@@ -415,7 +428,8 @@ internal fun MainTabsDestination(
                 if (useDesktopSidebar) {
                     DesktopHoverSidebarHost(
                         selectedTab = selectedTab,
-                        navBarStyleSetting = navBarStyleSetting,
+                        navBarStyleSetting = if (isTvLayout) NavBarStyle.EXPANDED else navBarStyleSetting,
+                        tvMode = isTvLayout,
                         onTabSelected = onTabSelected,
                         onProfileSelected = onProfileSelected,
                         onAddProfileRequested = onAddProfileRequested,
@@ -509,6 +523,7 @@ internal fun MainTabsDestination(
 private fun DesktopHoverSidebarHost(
     selectedTab: AppScreenTab,
     navBarStyleSetting: NavBarStyle,
+    tvMode: Boolean = false,
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
@@ -522,14 +537,16 @@ private fun DesktopHoverSidebarHost(
     val isSidebarHovered by sidebarHoverSource.collectIsHoveredAsState()
     var isProfileStackVisible by remember { mutableStateOf(false) }
 
-    val isSidebarExpanded = when (navBarStyleSetting) {
-        NavBarStyle.EXPANDED -> true
-        NavBarStyle.COMPACT -> isProfileStackVisible
+    val isSidebarExpanded = when {
+        tvMode -> true
+        navBarStyleSetting == NavBarStyle.EXPANDED -> true
+        navBarStyleSetting == NavBarStyle.COMPACT -> isProfileStackVisible
         else -> isSidebarHovered || isProfileStackVisible
     }
 
     val animatedSidebarWidth by animateDpAsState(
-        targetValue = if (isSidebarExpanded) DesktopSidebarExpandedWidth else DesktopSidebarCollapsedWidth,
+        targetValue = if (tvMode) TvShell.railWidth
+        else if (isSidebarExpanded) DesktopSidebarExpandedWidth else DesktopSidebarCollapsedWidth,
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "desktop_sidebar_width",
     )
