@@ -590,7 +590,12 @@ fun runtimeConfigBoolean(key: String, default: Boolean): Boolean =
 
 val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
     outputDir.set(generatedRuntimeConfigDir)
-    localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
+    // local.properties is gitignored and absent in clean checkouts (Docker builds,
+    // CI without the touch step). The property is @Optional, so only wire it when
+    // the file actually exists instead of declaring a missing required input.
+    rootProject.layout.projectDirectory.file("local.properties").asFile
+        .takeIf { it.exists() }
+        ?.let { localPropertiesFile.set(it) }
     appVersionName.set(releaseAppVersionName)
     appVersionCode.set(releaseAppVersionCode)
     desktopAppVersionName.set(desktopReleaseVersionName)
