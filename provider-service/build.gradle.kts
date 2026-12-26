@@ -16,3 +16,9 @@ dependencies {
 application {
     mainClass.set("com.ipman.provider.ProviderServiceMainKt")
 }
+
+// The application distribution can encounter the same transitive desktop JAR
+// through the shared Compose application module. Keep one copy in the package.
+tasks.withType<Sync>().configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
