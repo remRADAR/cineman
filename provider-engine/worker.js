@@ -69,8 +69,26 @@ async function fetchJsonPublic(rawUrl) {
     if (!contentType.toLowerCase().includes("json")) throw new Error("Provider did not return JSON.");
     const declaredSize = Number(response.headers.get("content-length") || 0);
     if (declaredSize > MAX_JSON_BYTES) throw new Error("Provider response is too large.");
-    const body = await response.text();
-    if (body.length > MAX_JSON_BYTES) throw new Error("Provider response is too large.");
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("Provider returned an empty response.");
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_JSON_BYTES) throw new Error("Provider response is too large.");
+        chunks.push(value);
+      }
+    } finally {
+      try { await reader.cancel(); } catch { /* response already closed */ }
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const body = new TextDecoder().decode(bytes);
     try { return JSON.parse(body); } catch { throw new Error("Provider returned invalid JSON."); }
   } finally {
     clearTimeout(timer);
@@ -90,14 +108,17 @@ function validateManifest(manifest) {
   };
 }
 
-function supportsStream(manifest, mediaType, ids) {
-  return manifest.resources.some((resource) => {
+function findSupportedId(manifest, mediaType, ids) {
+  for (const resource of manifest.resources) {
     const name = typeof resource === "string" ? resource : resource?.name;
     const types = typeof resource === "string" ? manifest.types : (resource?.types || manifest.types);
     const prefixes = typeof resource === "string" ? manifest.idPrefixes : (resource?.idPrefixes || manifest.idPrefixes);
-    return name === "stream" && Array.isArray(types) && types.includes(mediaType) &&
-      (!Array.isArray(prefixes) || prefixes.length === 0 || ids.some((id) => prefixes.some((prefix) => id.startsWith(prefix))));
-  });
+    if (name !== "stream" || !Array.isArray(types) || !types.includes(mediaType)) continue;
+    const id = ids.find((candidate) => !Array.isArray(prefixes) || prefixes.length === 0 ||
+      prefixes.some((prefix) => candidate.startsWith(prefix)));
+    if (id) return id;
+  }
+  return null;
 }
 
 function streamEndpoint(manifestUrl, mediaType, id) {
@@ -126,11 +147,7 @@ async function resolveProvider(provider, media) {
   try {
     const providerUrl = validatePublicHttpsUrl(provider.url).toString();
     const manifest = validateManifest(await fetchJsonPublic(providerUrl));
-    if (!supportsStream(manifest, media.mediaType, media.ids)) return { streams: [], error: null };
-    const id = media.ids.find((candidate) => {
-      const prefixes = manifest.idPrefixes || [];
-      return prefixes.length === 0 || prefixes.some((prefix) => candidate.startsWith(prefix));
-    });
+    const id = findSupportedId(manifest, media.mediaType, media.ids);
     if (!id) return { streams: [], error: null };
     const resourceId = media.mediaType === "movie" ? id : `${id}:${media.season}:${media.episode}`;
     const payload = await fetchJsonPublic(streamEndpoint(providerUrl, media.mediaType, resourceId));
