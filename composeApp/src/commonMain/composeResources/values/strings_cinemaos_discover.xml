@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="discover_tmdb_catalog">CinemaOS Discover</string>
+    <string name="discover_tmdb_catalog">Discover</string>
     <string name="discover_filter_genre">Genre</string>
     <string name="discover_genres_count">Genres (%1$d)</string>
     <string name="discover_filter_sort">Sort by</string>

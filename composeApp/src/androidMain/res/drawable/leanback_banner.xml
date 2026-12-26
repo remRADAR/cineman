@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/nuvio_background" />
+    <item android:drawable="@android:color/black" />
     <item
-        android:drawable="@mipmap/ic_launcher"
+        android:drawable="@drawable/ipman_wordmark"
         android:gravity="center"
-        android:width="104dp"
-        android:height="104dp" />
+        android:width="320dp"
+        android:height="109dp" />
 </layer-list>

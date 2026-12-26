@@ -13,6 +13,13 @@ npm test           # vitest (M3U conformance vectors + router/zap/telemetry)
 npm run build      # production bundle in web/dist
 ```
 
+## Cinema provider resolution
+
+- `CinemaPlayback.tsx` supports explicitly connected Stremio-compatible stream providers.
+- Set `VITE_PROVIDER_API_URL` to the iPMAN TV Cloudflare Provider Engine URL to resolve manifests and stream metadata server-side; leave it unset to use the legacy browser-direct flow.
+- The Worker returns stream URLs only. Video bytes remain served by the provider.
+- See `../provider-engine/README.md` for API, deployment, and security boundaries.
+
 ## What exists
 
 - `src/lib/m3u.ts` — TypeScript port of `M3uPlaylistParser.kt`; the Kotlin test vectors are the conformance suite.

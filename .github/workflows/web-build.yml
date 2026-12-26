@@ -7,7 +7,7 @@ on:
       - "web/**"
       - ".github/workflows/web-build.yml"
   pull_request:
-    branches: [main, cinemaos]
+    branches: [main, cinemaos, integration/production-readiness]
     paths:
       - "web/**"
       - ".github/workflows/web-build.yml"

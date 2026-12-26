@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CinemaOs } from './components/CinemaOs'
+import { CinemaSignalMark, CinemaSignalPreloader } from './components/CinemaSignal'
 import { Player } from './components/Player'
 import { PlaylistImport } from './components/PlaylistImport'
 import { loadCatalogue } from './lib/catalogue'
@@ -14,6 +15,8 @@ type Tab = 'cinema' | 'livetv'
 export default function App() {
   const [tab, setTab] = useState<Tab>('livetv')
   const [channels, setChannels] = useState<LiveTvChannel[]>([])
+  const [catalogueLoading, setCatalogueLoading] = useState(true)
+  const [visibleLimit, setVisibleLimit] = useState(300)
   const [playlists, setPlaylists] = useState<ImportedPlaylist[]>(() => loadPlaylists())
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<string>('All')
@@ -31,7 +34,12 @@ export default function App() {
     const controller = new AbortController()
     loadCatalogue(controller.signal)
       .then(setChannels)
-      .catch((e) => setError(e instanceof Error ? e.message : 'Catalogue failed'))
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Catalogue failed')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCatalogueLoading(false)
+      })
     return () => controller.abort()
   }, [])
 
@@ -48,6 +56,8 @@ export default function App() {
       ),
     [allChannels, group, query],
   )
+
+  useEffect(() => setVisibleLimit(300), [query, group])
 
   const onImported = useCallback((playlist: ImportedPlaylist) => {
     setPlaylists((prev) => {
@@ -114,16 +124,17 @@ export default function App() {
   )
 
   return (
-    <div className="app">
+    <div className={`app ${tab === 'livetv' ? 'app--livetv' : ''}`}>
+      <CinemaSignalPreloader />
       <header className="topbar">
-        <span className="brand">iPMan</span>
+        <CinemaSignalMark className="topbar-logo" />
         <nav>
           <button
             className={tab === 'cinema' ? 'active' : ''}
             data-testid="tab-cinema"
             onClick={() => setTab('cinema')}
           >
-            CinemaOS
+            Cinema
           </button>
           <button
             className={tab === 'livetv' ? 'active' : ''}
@@ -168,7 +179,15 @@ export default function App() {
           </div>
 
           <aside className="sidebar">
-            <PlaylistImport onImported={onImported} />
+            <div className="catalogue-status" data-testid="catalogue-status">
+              {catalogueLoading
+                ? 'Loading channel catalogue…'
+                : `${channels.length.toLocaleString()} channels available`}
+            </div>
+            <details className="playlist-tools">
+              <summary>Import a personal playlist (optional)</summary>
+              <PlaylistImport onImported={onImported} />
+            </details>
             {playlists.length > 0 && (
               <ul className="playlists" data-testid="playlist-list">
                 {playlists.map((p) => (
@@ -196,23 +215,44 @@ export default function App() {
               ))}
             </select>
             <ul className="channels" data-testid="channel-list">
-              {visible.slice(0, 300).map((c) => (
+              {visible.slice(0, visibleLimit).map((c) => (
                 <li key={c.id}>
                   <button
                     className={playing?.channel.id === c.id ? 'channel active' : 'channel'}
                     data-testid="channel-item"
                     onClick={() => selectChannel(c)}
+                    aria-label={`Play ${c.name}`}
                   >
-                    {c.logoUrl && <img src={c.logoUrl} alt="" loading="lazy" />}
-                    <span>{c.name}</span>
-                    <small>{c.quality}</small>
+                    <span className="channel-logo">
+                      {c.logoUrl ? (
+                        <img src={c.logoUrl} alt="" loading="lazy" />
+                      ) : (
+                        <span className="channel-logo-fallback">{c.name.slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </span>
+                    <span className="channel-meta">
+                      <span className="channel-name">{c.name}</span>
+                      <small>{c.quality || c.group}</small>
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
+            {visible.length > visibleLimit && (
+              <button
+                className="load-more"
+                onClick={() => setVisibleLimit((limit) => Math.min(limit + 300, visible.length))}
+              >
+                Show more channels ({visible.length - visibleLimit} remaining)
+              </button>
+            )}
           </aside>
         </main>
       )}
+
+      <footer className="site-footer" data-testid="site-footer">
+        <span>© {new Date().getFullYear()} REM</span>
+      </footer>
     </div>
   )
 }
