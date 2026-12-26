@@ -85,3 +85,20 @@ jobs:
             -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" \
             http://127.0.0.1:8787/v1/providers > /tmp/ipman-providers.json
           jq -e '.providers | length == 17' /tmp/ipman-providers.json
+
+          docker build --file provider-service/Dockerfile --tag ipman-native-provider-service:ci .
+          docker run --detach --name ipman-provider-container-ci \
+            --publish 8788:8787 \
+            --env IPMAN_PROVIDER_API_KEY="$IPMAN_PROVIDER_API_KEY" \
+            ipman-native-provider-service:ci
+          trap 'docker rm --force ipman-provider-container-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8788/health > /tmp/ipman-container-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          jq -e '.ok == true' /tmp/ipman-container-health.json
+          curl --silent --show-error --fail \
+            -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" \
+            http://127.0.0.1:8788/v1/providers | jq -e '.providers | length == 17'
