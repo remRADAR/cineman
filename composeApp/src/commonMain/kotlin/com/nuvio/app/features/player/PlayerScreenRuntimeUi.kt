@@ -781,6 +781,11 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     if (message != null && !isDesktop && maybeFailoverPlaybackEngine(resolvedAutoEngine)) {
                         return@PlatformPlayerSurface
                     }
+                    // Live TV: a real playback failure must trigger source recovery,
+                    // not just an error banner. No-op when no Live TV session is active.
+                    if (message != null) {
+                        com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onPlaybackFailure(message)
+                    }
                     errorMessage = message
                     if (message != null) {
                         scrubbingPositionMs = null

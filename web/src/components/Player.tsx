@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import Hls from 'hls.js'
 import { shouldUseHlsJs } from '../lib/playback'
+import type { PlaybackErrorInput } from '../lib/playbackRecovery'
 import type { StreamFormat } from '../lib/types'
 
 interface PlayerProps {
@@ -10,7 +11,7 @@ interface PlayerProps {
   onBufferingStart: () => void
   onBufferingEnd: () => void
   onProgress: (positionMs: number) => void
-  onError: (message: string) => void
+  onError: (error: PlaybackErrorInput) => void
   videoRef?: RefObject<HTMLVideoElement>
 }
 
@@ -47,7 +48,11 @@ export function Player({
     }
     const handleWaiting = () => onBufferingStart()
     const handleTime = () => onProgress(video.currentTime * 1000)
-    const handleError = () => onError(video.error?.message ?? 'Playback error')
+    const handleError = () =>
+      onError({
+        message: video.error?.message ?? 'Playback error',
+        mediaErrorCode: video.error?.code ?? null,
+      })
 
     video.addEventListener('playing', handlePlaying)
     video.addEventListener('waiting', handleWaiting)
@@ -58,7 +63,13 @@ export function Player({
     if (shouldUseHlsJs(isHls, Hls.isSupported())) {
       hls = new Hls({ lowLatencyMode: true, enableWorker: true, backBufferLength: 30 })
       hls.on(Hls.Events.ERROR, (_e, data) => {
-        if (data.fatal) onError(`HLS ${data.type}: ${data.details}`)
+        if (!data.fatal) return
+        const status = (data.response as { code?: number } | undefined)?.code ?? null
+        onError({
+          message: `HLS ${data.type}: ${data.details}`,
+          hlsDetails: data.details,
+          httpStatus: status,
+        })
       })
       hls.loadSource(url)
       hls.attachMedia(video)
@@ -71,7 +82,14 @@ export function Player({
       /* autoplay blocked — the UI shows a play button */
     })
 
+    // Startup timeout: a source that never produces a frame is a failure even
+    // when the HTTP request succeeded.
+    const startupTimer = setTimeout(() => {
+      if (!firstFrame) onError({ message: 'Stream did not start in time', timedOut: true })
+    }, 15000)
+
     return () => {
+      clearTimeout(startupTimer)
       video.removeEventListener('playing', handlePlaying)
       video.removeEventListener('waiting', handleWaiting)
       video.removeEventListener('timeupdate', handleTime)

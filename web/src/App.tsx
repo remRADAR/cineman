@@ -7,6 +7,9 @@ import { PlaylistImport } from './components/PlaylistImport'
 import { loadCatalogue } from './lib/catalogue'
 import { loadPlaylists, savePlaylists, type ImportedPlaylist } from './lib/playlists'
 import { createHttpStreamValidator, StreamRouter } from './lib/streamRouter'
+import { PlaybackRecoveryController, type PlaybackErrorInput } from './lib/playbackRecovery'
+import { defaultAdapters, resolveCandidates } from './lib/providerAdapters'
+import { rankCandidates } from './lib/regionalRouting'
 import { PlaybackTelemetry } from './lib/telemetry'
 import { ZapSessionGuard } from './lib/zapGuard'
 import type { LiveTvChannel, RouteResult } from './lib/types'
@@ -28,6 +31,8 @@ export default function App() {
   const liveVideoRef = useRef<HTMLVideoElement>(null)
   const guard = useRef(new ZapSessionGuard())
   const router = useRef(new StreamRouter(createHttpStreamValidator()))
+  const recovery = useRef(new PlaybackRecoveryController(router.current))
+  const sourcesRef = useRef<{ channel: LiveTvChannel; sources: { url: string; headers: Record<string, string>; label: string; isPrimary: boolean }[] } | null>(null)
   const telemetry = useRef(new PlaybackTelemetry())
   const selectionStartedAt = useRef<number>(0)
   const previousPlayingAt = useRef<number | null>(null)
@@ -88,11 +93,13 @@ export default function App() {
       telemetry.current.startSession(cold)
       telemetry.current.markSelection(0)
 
-      const route = await router.current.route(
-        channel.id,
-        [{ url: channel.streamUrl, headers: channel.sourceHeaders, label: 'primary', isPrimary: true }],
-        token.signal,
-      )
+      // Candidates come only from real adapters (snapshot URL + playlist alternates).
+      const resolved = resolveCandidates(channel, defaultAdapters())
+      const ranked = rankCandidates(resolved.candidates, { viewerRegion: channel.countryCode })
+      const sources = ranked.map((c) => c.source)
+      sourcesRef.current = { channel, sources }
+      recovery.current.reset()
+      const route = await router.current.route(channel.id, sources, token.signal)
       if (!guard.current.isCurrent(token)) return
       if (!route) {
         telemetry.current.fail()
@@ -117,10 +124,33 @@ export default function App() {
   }, [])
 
   const onError = useCallback(
-    (message: string) => {
+    async (input: PlaybackErrorInput) => {
+      const current = sourcesRef.current
+      if (!current) return
+      const failedUrl = playing?.route.source.url
+      if (!failedUrl) return
+      setStatus('Recovering…')
+      const outcome = await recovery.current.recover(
+        current.channel.id,
+        current.sources,
+        failedUrl,
+        input,
+        new AbortController().signal,
+      )
+      if (outcome.route) {
+        telemetry.current.markResolution(outcome.route.resolutionMs)
+        setPlaying({ channel: current.channel, route: outcome.route })
+        setStatus('')
+        setError(null)
+        return
+      }
       telemetry.current.fail()
-      if (playing) router.current.recordPlaybackOutcome(playing.route.source.url, false)
-      setError(message)
+      setStatus('')
+      setError(
+        outcome.lastFailure
+          ? `${current.channel.name}: ${outcome.lastFailure.reason}. No other source is available.`
+          : `${current.channel.name} is unavailable right now.`,
+      )
     },
     [playing],
   )

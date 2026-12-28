@@ -30,6 +30,10 @@ class LiveTvPlaybackCoordinator(
     private var currentSessionId: Long? = null
     private var currentSourceUrl: String? = null
     private var pendingSessionId: Long? = null
+    private var currentSources: List<StreamSource> = emptyList()
+    private val triedSources = mutableSetOf<String>()
+    private var recoveryAttempts = 0
+    private val maxRecoveryAttempts = 3
 
     val state: ZapState get() = guard.currentState
 
@@ -38,6 +42,9 @@ class LiveTvPlaybackCoordinator(
         val sessionId = telemetry.startSession(startType)
         telemetry.onSelection(sessionId)
         pendingSessionId = sessionId
+        triedSources.clear()
+        recoveryAttempts = 0
+        currentSources = channel.toStreamSources(alternates)
         inFlight?.cancel()
         val token = guard.select(channel.id)
         inFlight = scope.launch {
@@ -89,10 +96,53 @@ class LiveTvPlaybackCoordinator(
         currentSessionId?.let { telemetry.onPlaybackProgress(it, deltaMs) }
     }
 
+    /**
+     * A real playback failure: classify it, mark the source unhealthy, and route
+     * the next untried candidate. Bounded by [maxRecoveryAttempts]; when the
+     * candidates are exhausted the caller receives [onFailed] with a final reason.
+     */
     fun onPlaybackFailure(reason: String) {
         val sessionId = currentSessionId ?: return
+        val failure = PlaybackFailureClassifier.classify(reason)
         telemetry.onFailure(sessionId, reason)
-        currentSourceUrl?.let { router.recordPlaybackOutcome(it, success = false, atMs = nowMs()) }
+        val failedUrl = currentSourceUrl
+        if (failedUrl != null) {
+            router.recordPlaybackOutcome(failedUrl, success = false, atMs = nowMs())
+            triedSources += failedUrl
+        }
+        val channel = currentChannel ?: return
+        if (recoveryAttempts >= maxRecoveryAttempts) {
+            telemetry.endSession(sessionId)
+            onFailed(channel, failure.reason)
+            return
+        }
+        val remaining = currentSources.filter { it.url !in triedSources }
+        if (remaining.isEmpty()) {
+            telemetry.endSession(sessionId)
+            onFailed(channel, failure.reason)
+            return
+        }
+        recoveryAttempts += 1
+        inFlight?.cancel()
+        val token = guard.select(channel.id)
+        inFlight = scope.launch {
+            val result = router.route(channel.id, remaining)
+            when (result) {
+                is RouteResult.Routed -> {
+                    if (!guard.commit(token)) return@launch
+                    triedSources += result.source.url
+                    currentSourceUrl = result.source.url
+                    telemetry.onRouteResolved(sessionId, result.resolveMs)
+                    onReady(channel, result)
+                }
+                is RouteResult.Failed -> {
+                    if (guard.fail(token, result.reason)) {
+                        telemetry.endSession(sessionId)
+                        onFailed(channel, result.reason)
+                    }
+                }
+            }
+        }
     }
 
     fun onPlaybackSuccess() {

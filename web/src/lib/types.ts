@@ -89,6 +89,7 @@ export interface SourceHealth {
   lastFailureAt: number | null
   lastSuccessAt: number | null
   lastLatencyMs: number | null
+  lastFailureKind?: string | null
 }
 
 export interface RouteResult {
