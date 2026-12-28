@@ -8,8 +8,8 @@ import com.nuvio.app.core.ui.desktopPageHorizontalPaddingForWidth
 internal val LiveTvMaxContentWidth = 1440.dp
 
 /**
- * Viewport gutters for Live TV. Reuse the shared page gutter ladder so Live TV
- * aligns with the rest of the CinemaOS surfaces across handset, tablet and desktop.
+ * Viewport gutters for Live TV. Consolidated onto the shared [desktopPageHorizontalPaddingForWidth]
+ * ladder (16 / 24 / 28 / 32) so Live TV aligns with every other top-level page.
  */
 internal fun liveTvHorizontalPadding(maxWidth: Dp): Dp =
     desktopPageHorizontalPaddingForWidth(maxWidth.value)
