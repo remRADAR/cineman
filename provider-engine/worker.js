@@ -181,6 +181,50 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "iPMAN TV Provider Engine", status: "ok", version: 1 }, 200, headers);
     }
+    // Native Kotlin sources run in the JVM service; the Worker is only the authenticated gateway.
+    if (request.method === "GET" && (url.pathname === "/v1/native/providers" || url.pathname === "/v1/native/streams")) {
+      const serviceBase = env.NATIVE_PROVIDER_SERVICE_URL;
+      const serviceKey = env.NATIVE_PROVIDER_SERVICE_API_KEY;
+      if (!serviceBase || !serviceKey) {
+        return json({ error: "Native provider service is not configured." }, 503, headers);
+      }
+      let upstream;
+      try {
+        const base = new URL(serviceBase);
+        if (base.protocol !== "https:" || base.username || base.password) throw new Error("Invalid service URL");
+        const target = new URL(
+          url.pathname === "/v1/native/providers" ? "/v1/providers" : "/v1/streams",
+          base.origin
+        );
+        if (url.pathname === "/v1/native/streams") {
+          for (const key of ["tmdbId", "type", "season", "episode"]) {
+            const value = url.searchParams.get(key);
+            if (value !== null) target.searchParams.set(key, value);
+          }
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45_000);
+        try {
+          upstream = await fetch(target.toString(), {
+            method: "GET",
+            headers: {
+              "Accept": "application/json",
+              "Authorization": `Bearer ${serviceKey}`,
+            },
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch {
+        return json({ error: "Native provider service is unavailable." }, 502, headers);
+      }
+      const text = await upstream.text();
+      if (text.length > MAX_JSON_BYTES) return json({ error: "Native provider response is too large." }, 502, headers);
+      let payload;
+      try { payload = JSON.parse(text); } catch { return json({ error: "Native provider returned invalid JSON." }, 502, headers); }
+      return json(payload, upstream.status, headers);
+    }
     if (request.method === "GET" && url.pathname === "/v1/manifest") {
       const target = url.searchParams.get("url");
       if (!target) return json({ error: "Missing provider URL." }, 400, headers);

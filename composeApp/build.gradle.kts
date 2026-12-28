@@ -590,7 +590,12 @@ fun runtimeConfigBoolean(key: String, default: Boolean): Boolean =
 
 val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
     outputDir.set(generatedRuntimeConfigDir)
-    localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
+    // local.properties is gitignored and absent in clean checkouts (Docker builds,
+    // CI without the touch step). The property is @Optional, so only wire it when
+    // the file actually exists instead of declaring a missing required input.
+    rootProject.layout.projectDirectory.file("local.properties").asFile
+        .takeIf { it.exists() }
+        ?.let { localPropertiesFile.set(it) }
     appVersionName.set(releaseAppVersionName)
     appVersionCode.set(releaseAppVersionCode)
     desktopAppVersionName.set(desktopReleaseVersionName)
@@ -1011,7 +1016,9 @@ tasks.withType<Jar>().configureEach {
             into("native/windows")
         }
     }
-    if (isLinuxHost && name == "desktopJar") {
+    if (isLinuxHost && name == "desktopJar" &&
+        !providers.gradleProperty("ipmanProviderServiceOnly").map(String::toBoolean).getOrElse(false)
+    ) {
         dependsOn(buildLinuxPlayerBridge)
         from(linuxPlayerBridgeOutput) {
             into("native/linux")
@@ -1397,7 +1404,16 @@ kotlin {
 tasks.matching {
     it.name == "desktopProcessResources" || it.name == "processDesktopMainResources"
 }.configureEach {
-    dependsOn(":desktopSentry:generateSentryDebugMetaPropertiesjava")
+    // The standalone provider API consumes the desktop JVM source variant, but
+    // does not package the desktop application or its Sentry metadata resources.
+    // Avoid a dependency on the desktopSentry project when that module is
+    // intentionally excluded from the provider-service-only Gradle build.
+    val providerServiceOnly = providers.gradleProperty("ipmanProviderServiceOnly")
+        .map(String::toBoolean)
+        .getOrElse(false)
+    if (!providerServiceOnly) {
+        dependsOn(":desktopSentry:generateSentryDebugMetaPropertiesjava")
+    }
 }
 
 compose.desktop {

@@ -1,0 +1,11 @@
+name = "ipman-provider-engine"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Non-secret configuration. The API key is a secret and is never stored here:
+# set it with `wrangler secret put NATIVE_PROVIDER_SERVICE_API_KEY`.
+[vars]
+NATIVE_PROVIDER_SERVICE_URL = "https://ipman-g72g.onrender.com"
+# Comma-separated extra origins allowed by CORS (optional).
+ALLOWED_ORIGINS = ""
