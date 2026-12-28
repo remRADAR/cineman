@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/ipman-tv-native-provider-service
     paths:
       - "androidApp/**"
       - "composeApp/**"
@@ -17,6 +18,7 @@ on:
     branches:
       - main
       - cinemaos
+      - integration/production-readiness
     paths:
       - "androidApp/**"
       - "composeApp/**"

@@ -2,12 +2,12 @@ name: iPMan Web Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/ipman-tv-native-provider-service]
     paths:
       - "web/**"
       - ".github/workflows/web-build.yml"
   pull_request:
-    branches: [main, cinemaos]
+    branches: [main, cinemaos, integration/production-readiness]
     paths:
       - "web/**"
       - ".github/workflows/web-build.yml"
@@ -35,6 +35,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          VITE_PROVIDER_API_URL: https://ipman-provider-engine.radarcharts-cache.workers.dev
+      - name: Verify built bundle targets the Worker gateway
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://ipman-provider-engine.radarcharts-cache.workers.dev"
+          if ! grep -R -l -F "$WORKER_URL" dist/assets/*.js; then
+            echo "::error::Built web bundle does not contain $WORKER_URL (check web/.env.production VITE_PROVIDER_API_URL)"
+            exit 1
+          fi
+          echo "Built bundle contains $WORKER_URL"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - uses: actions/upload-artifact@v4

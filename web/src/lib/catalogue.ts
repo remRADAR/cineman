@@ -1,14 +1,26 @@
 /**
- * Snapshot catalogue — same contract as LiveTvRepository.kt:
- * https://raw.githubusercontent.com/remRADAR/iPMan/main/public/channels-snapshot.json
+ * Bundled snapshot catalogue — kept in sync with LiveTvRepository.kt.
+ * The local copy is the primary source; the upstream snapshot is a resilience fallback.
  */
 import type { LiveTvChannel, LiveTvChannelSnapshot } from './types'
 
-export const SNAPSHOT_URL =
+export const SNAPSHOT_URL = '/channels-snapshot.json'
+const UPSTREAM_SNAPSHOT_URL =
   'https://raw.githubusercontent.com/remRADAR/iPMan/main/public/channels-snapshot.json'
-
+const UPSTREAM_ASSET_BASE =
+  'https://raw.githubusercontent.com/remRADAR/iPMan/main/public/'
 const CACHE_KEY = 'ipman.snapshot.v1'
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
+
+function isSnapshot(value: unknown): value is LiveTvChannelSnapshot {
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as Partial<LiveTvChannelSnapshot>
+  return Array.isArray(candidate.channels) &&
+    Array.isArray(candidate.verifiedLiveChannelIds) &&
+    Array.isArray(candidate.offlineChannelIds) &&
+    typeof candidate.totalChannels === 'number' &&
+    candidate.channels.length > 0
+}
 
 export function snapshotToChannels(snapshot: LiveTvChannelSnapshot): LiveTvChannel[] {
   const verified = new Set(snapshot.verifiedLiveChannelIds)
@@ -19,7 +31,11 @@ export function snapshotToChannels(snapshot: LiveTvChannelSnapshot): LiveTvChann
     streamUrl: c.url,
     sourceHeaders: {},
     group: c.group || 'Popular',
-    logoUrl: c.logo,
+    logoUrl: c.logo
+      ? c.logo.startsWith('/')
+        ? new URL(c.logo.slice(1), UPSTREAM_ASSET_BASE).toString()
+        : c.logo
+      : null,
     tvgId: null,
     tvgName: null,
     country: c.country,
@@ -40,23 +56,40 @@ export function snapshotToChannels(snapshot: LiveTvChannelSnapshot): LiveTvChann
   }))
 }
 
+async function fetchSnapshot(url: string, signal?: AbortSignal): Promise<LiveTvChannelSnapshot> {
+  const response = await fetch(url, { signal, cache: 'no-store' })
+  if (!response.ok) throw new Error(`Snapshot fetch failed: HTTP ${response.status}`)
+  const value: unknown = await response.json()
+  if (!isSnapshot(value)) throw new Error('The channel snapshot is invalid or empty.')
+  return value
+}
+
 export async function loadCatalogue(signal?: AbortSignal): Promise<LiveTvChannel[]> {
   try {
     const cached = localStorage.getItem(CACHE_KEY)
     if (cached) {
       const parsed = JSON.parse(cached) as { at: number; snapshot: LiveTvChannelSnapshot }
-      if (Date.now() - parsed.at < CACHE_TTL_MS) return snapshotToChannels(parsed.snapshot)
+      if (
+        Date.now() - parsed.at < CACHE_TTL_MS &&
+        isSnapshot(parsed.snapshot)
+      ) return snapshotToChannels(parsed.snapshot)
     }
   } catch {
-    /* ignore corrupt cache */
+    /* Ignore unavailable storage and corrupt/expired cache. */
   }
-  const res = await fetch(SNAPSHOT_URL, { signal, cache: 'no-store' })
-  if (!res.ok) throw new Error(`Snapshot fetch failed: HTTP ${res.status}`)
-  const snapshot = (await res.json()) as LiveTvChannelSnapshot
+
+  let snapshot: LiveTvChannelSnapshot
+  try {
+    snapshot = await fetchSnapshot(SNAPSHOT_URL, signal)
+  } catch (localError) {
+    if (signal?.aborted) throw localError
+    snapshot = await fetchSnapshot(UPSTREAM_SNAPSHOT_URL, signal)
+  }
+
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), snapshot }))
   } catch {
-    /* storage full or unavailable */
+    /* Storage may be full or unavailable; the bundled snapshot still works. */
   }
   return snapshotToChannels(snapshot)
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CinemaPlayback } from './CinemaPlayback'
 import {
   backdropUrl,
   fetchDetail,
@@ -12,7 +13,7 @@ import {
   type TmdbRow,
 } from '../lib/tmdb'
 
-/** CinemaOS tab: TMDB trending/popular rows, search and a detail view. */
+/** Cinema tab: TMDB trending/popular rows, search and a detail view. */
 export function CinemaOs() {
   const apiKey = tmdbApiKey()
   const [rows, setRows] = useState<TmdbRow[]>([])
@@ -23,6 +24,8 @@ export function CinemaOs() {
   const [detail, setDetail] = useState<TmdbDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const searchSeq = useRef(0)
+  const [heroIndex, setHeroIndex] = useState(0)
+  const [heroPaused, setHeroPaused] = useState(false)
 
   useEffect(() => {
     if (!apiKey) return
@@ -70,10 +73,19 @@ export function CinemaOs() {
     [apiKey],
   )
 
+  const heroItems = rows.find((row) => row.key === 'trending')?.items.filter((item) => Boolean(item.backdropPath)) ?? []
+  const activeHero = heroItems.length > 0 ? heroItems[heroIndex % heroItems.length] : null
+
+  useEffect(() => {
+    if (heroPaused || heroItems.length < 2 || results !== null || detail) return
+    const timer = window.setInterval(() => setHeroIndex((index) => (index + 1) % heroItems.length), 8000)
+    return () => window.clearInterval(timer)
+  }, [heroItems.length, heroPaused, results, detail])
+
   if (!apiKey) {
     return (
       <main className="panel cinema" data-testid="cinemaos">
-        <h2>CinemaOS</h2>
+        <h2>Cinema</h2>
         <p className="muted" data-testid="cinemaos-no-key">
           The TMDB catalogue needs an API key. Set <code>VITE_TMDB_API_KEY</code> at build time (see web/README.md).
         </p>
@@ -98,11 +110,69 @@ export function CinemaOs() {
 
   return (
     <main className="panel cinema" data-testid="cinemaos">
-      <div className="cinema-head">
-        <h2>CinemaOS</h2>
+      {results === null && activeHero && (
+        <section
+          className="cinema-hero"
+          data-testid="cinema-hero"
+          onMouseEnter={() => setHeroPaused(true)}
+          onMouseLeave={() => setHeroPaused(false)}
+          onFocusCapture={() => setHeroPaused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeroPaused(false)
+          }}
+        >
+          {backdropUrl(activeHero.backdropPath) && (
+            <img
+              className="cinema-hero__backdrop"
+              src={backdropUrl(activeHero.backdropPath)!}
+              alt=""
+              fetchPriority="high"
+            />
+          )}
+          <div className="cinema-hero__content">
+            <div className="cinema-hero__eyebrow"><span /> FEATURED IN CINEMA</div>
+            <div className="cinema-hero__meta">
+              <span>{activeHero.mediaType === 'movie' ? 'FILM' : 'SERIES'}</span>
+              {activeHero.releaseDate && <span>{activeHero.releaseDate.slice(0, 4)}</span>}
+              {activeHero.voteAverage > 0 && <span>★ {activeHero.voteAverage.toFixed(1)}</span>}
+            </div>
+            <h1 key={activeHero.id} className="cinema-hero__title">{activeHero.title}</h1>
+            <p className="cinema-hero__overview">
+              {activeHero.overview || 'Discover the stories everyone is talking about.'}
+            </p>
+            <div className="cinema-hero__actions">
+              <button className="cinema-hero__primary" onClick={() => openDetail(activeHero)}>
+                Explore title
+              </button>
+              <button
+                className="cinema-hero__secondary"
+                onClick={() => document.getElementById('cinema-library')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              >
+                Browse collection
+              </button>
+            </div>
+          </div>
+          {heroItems.length > 1 && (
+            <div className="cinema-hero__pager" aria-label="Featured titles">
+              {heroItems.slice(0, 8).map((item, index) => (
+                <button
+                  key={item.id}
+                  className={index === heroIndex % heroItems.length ? 'active' : ''}
+                  aria-label={`Show featured title ${index + 1}: ${item.title}`}
+                  aria-current={index === heroIndex % heroItems.length ? 'true' : undefined}
+                  onClick={() => setHeroIndex(index)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <div className="cinema-head" id="cinema-library">
+        <h2>Cinema</h2>
         <input
           className="search cinema-search"
-          placeholder="Search movies and series"
+          placeholder="Search cinema"
           value={query}
           data-testid="cinema-search"
           onChange={(e) => {
@@ -158,6 +228,7 @@ export function CinemaOs() {
                 {detail.tagline && <p className="tagline">{detail.tagline}</p>}
                 {detail.genres.length > 0 && <p className="genres">{detail.genres.join(' · ')}</p>}
                 <p>{detail.overview || 'No overview available.'}</p>
+                <CinemaPlayback detail={detail} />
                 <button className="import-button" onClick={() => setDetail(null)}>
                   Close
                 </button>

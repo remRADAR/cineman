@@ -13,8 +13,10 @@ import java.util.Locale
 internal actual fun formatDateSkeleton(isoDate: String, localeTag: String, skeleton: String): String {
     val locale = Locale.forLanguageTag(localeTag)
     val date = LocalDate.parse(isoDate)
-    return runCatching { DateTimeFormatter.ofLocalizedPattern(skeleton).withLocale(locale).format(date) }
-        .getOrElse { DateTimeFormatter.ofPattern(fallbackPattern(skeleton), locale).format(date) }
+    // DateTimeFormatter.ofLocalizedPattern was added after the project's Java 17
+    // toolchain. Resolve the supported CLDR-style fields through the compatible
+    // pattern mapper so desktop builds remain compatible with the service runtime.
+    return DateTimeFormatter.ofPattern(fallbackPattern(skeleton), locale).format(date)
 }
 
 private fun fallbackPattern(skeleton: String): String {
