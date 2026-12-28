@@ -1223,10 +1223,6 @@ body {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-.app.app--livetv .channels {
-  flex: 0 0 auto;
-  overflow: visible;
-}
 @media (max-width: 840px) {
   .app.app--livetv > .livetv {
     grid-template-columns: minmax(0, 1fr);
@@ -1319,7 +1315,6 @@ body {
 .app.app--livetv .player-wrap > .player { flex:1 1 auto; min-height:0; }
 .app.app--livetv .player-wrap > .ipman-playbar { flex:0 0 auto; }
 .app.app--livetv .player-wrap .now-playing { bottom:70px; }
-.app.app--livetv .sidebar { overflow:hidden; }
 .app.app--livetv .channel-filters {
   position:sticky;
   top:0;
