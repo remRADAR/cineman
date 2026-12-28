@@ -207,3 +207,13 @@ internal fun removeFakeServer(connectionId: String = "cfake") {
     ServerRepository.remove(connectionId)
     ServerProviders.registered.removeAll { it.id == "fake" }
 }
+
+/**
+ * A [ServerMatcher] that never reaches the addon or TMDB network: metadata lookups resolve to null and
+ * title names come from the test's own cache. Tests install it with [ServerMatcher.installForTest].
+ */
+internal fun offlineMatcher(): ServerMatcher = ServerMatcher(
+    cachedMeta = { _, _ -> null },
+    fetchMeta = { _, _ -> null },
+    originalTitle = { _, _ -> null },
+)

@@ -46,6 +46,8 @@ object TmdbService {
 
     suspend fun tmdbToImdb(tmdbId: Int, mediaType: String): String? {
         val apiKey = TmdbSettingsRepository.effectiveApiKey()
+        // Without a key the request can only fail; skip the network round trip entirely.
+        if (apiKey.isBlank()) return null
 
         val cacheKey = "$tmdbId:${normalizeMediaType(mediaType)}"
         cacheMutex.withLock {
@@ -67,6 +69,7 @@ object TmdbService {
     }
 
     private suspend fun imdbToTmdb(imdbId: String, mediaType: String, apiKey: String): String? {
+        if (apiKey.isBlank()) return null
         val normalizedType = normalizeMediaType(mediaType)
         val cacheKey = "$imdbId:$normalizedType"
         cacheMutex.withLock {

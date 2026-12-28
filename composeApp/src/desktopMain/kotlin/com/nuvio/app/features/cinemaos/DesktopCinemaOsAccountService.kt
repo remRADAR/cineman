@@ -75,7 +75,8 @@ private class DesktopSessionStore : CinemaOsSessionStore {
     private val store = DesktopStorage.store("cinemaos_account")
     private val keyFile = DesktopStorage.rootDir.resolve("cinemaos_account.key")
 
-    override fun load(): CinemaOsStoredSession? = runCatching {
+    override fun load(): CinemaOsStoredSession? {
+        return runCatching {
         CinemaOsStoredSession(
             label = store.getString(K_EMAIL)?.let(::decrypt) ?: return null,
             displayName = store.getString(K_NAME)?.let(::decrypt),
@@ -84,7 +85,8 @@ private class DesktopSessionStore : CinemaOsSessionStore {
             idToken = store.getString(K_ID)?.let(::decrypt) ?: "",
             idTokenExpiresAtMs = store.getString(K_EXP)?.toLongOrNull() ?: 0L,
         )
-    }.getOrNull()
+        }.getOrNull()
+    }
 
     override fun save(session: CinemaOsStoredSession) {
         runCatching {

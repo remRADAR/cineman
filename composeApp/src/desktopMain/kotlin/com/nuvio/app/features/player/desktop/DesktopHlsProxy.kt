@@ -67,7 +67,8 @@ internal object DesktopHlsProxy {
      * True only when the stream's first segment is disguised as an image. Normal HLS goes straight
      * to mpv (the proxy buffers whole segments, which slows start-up). Costs two small requests.
      */
-    fun needsProxy(url: String, headers: Map<String, String>): Boolean = runCatching {
+    fun needsProxy(url: String, headers: Map<String, String>): Boolean {
+        return runCatching {
         var playlistUrl = url
         var text = String(fetch(playlistUrl, headers, timeoutSeconds = 3)?.takeIf { it.first in 200..299 }?.second ?: return false)
         if (text.contains("#EXT-X-STREAM-INF")) {
@@ -82,7 +83,8 @@ internal object DesktopHlsProxy {
         // Read enough of the first segment to find where the real MPEG-TS starts.
         val head = fetch(URI(playlistUrl).resolve(segment).toString(), headers + ("Range" to "bytes=0-65535"), timeoutSeconds = 3)?.takeIf { it.first in 200..299 }?.second ?: return false
         isDisguisedTs(head).also { log.i { "HLS first segment disguised=$it" } }
-    }.getOrDefault(false)
+        }.getOrDefault(false)
+    }
 
     private val trimmedMasters = ConcurrentHashMap<String, String>()
 
@@ -93,7 +95,8 @@ internal object DesktopHlsProxy {
      * every variant, while separate audio tracks and playlist subtitles still work. Null when the
      * stream should be left as is.
      */
-    fun preferredVariant(url: String, headers: Map<String, String>): String? = runCatching {
+    fun preferredVariant(url: String, headers: Map<String, String>): String? {
+        return runCatching {
         val text = String(fetch(url, headers)?.takeIf { it.first in 200..299 }?.second ?: return null)
         if (!text.contains("#EXT-X-STREAM-INF")) return null
         val base = URI(url)
@@ -131,7 +134,8 @@ internal object DesktopHlsProxy {
         if (trimmedMasters.size > 32) trimmedMasters.keys.take(trimmedMasters.size - 32).forEach { trimmedMasters.remove(it) }
         log.i { "HLS: ${best.height}p of ${variants.size} variants, groups=${wantedGroups.size}" }
         "http://127.0.0.1:${port()}/x/$id/master.m3u8"
-    }.getOrNull()
+        }.getOrNull()
+    }
 
     /** True when the bytes are MPEG-TS with junk (a fake image or anything else) in front of it. */
     private fun isDisguisedTs(b: ByteArray): Boolean = !startsWithTs(b) && tsStartOffset(b) > 0
@@ -166,8 +170,9 @@ internal object DesktopHlsProxy {
     private fun enc(url: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(url.toByteArray())
     private fun dec(token: String) = String(Base64.getUrlDecoder().decode(token.substringBefore('.')))
 
-    private fun handle(socket: Socket) = socket.use { s ->
-        s.soTimeout = 60_000
+    private fun handle(socket: Socket) {
+        socket.use { s ->
+            s.soTimeout = 60_000
         val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.ISO_8859_1))
         val requestLine = reader.readLine() ?: return
         var rangeStart = 0L
@@ -210,6 +215,7 @@ internal object DesktopHlsProxy {
             "m" -> respond(out, 200, "application/vnd.apple.mpegurl", rewritePlaylist(String(body), finalUrl, parts[1]).toByteArray())
             "s" -> respond(out, 200, "video/mp2t", stripFakeHeader(body))
             else -> respond(out, 200, "application/octet-stream", body)
+        }
         }
     }
 

@@ -287,7 +287,19 @@ internal class ServerMatcher(
     }
 
     companion object {
-        val shared = ServerMatcher()
+        /**
+         * The process-wide matcher. Production code always uses this instance; tests replace it through
+         * [installForTest] so a lookup never reaches the real addon/TMDB network path.
+         */
+        @Volatile
+        var shared: ServerMatcher = ServerMatcher()
+            private set
+
+        /** Swaps the shared matcher for a test double; pass null to restore the production instance. */
+        internal fun installForTest(matcher: ServerMatcher?) {
+            shared = matcher ?: ServerMatcher()
+        }
+
         private val YEAR = Regex("""\b\d{4}\b""")
         private const val INDEX_PAGE_SIZE = 500
         private const val INDEX_TTL_MS = 10 * 60_000L

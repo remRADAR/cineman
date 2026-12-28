@@ -110,6 +110,26 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         )
     }
 
+    // Live TV playback telemetry: sample the position ticker once a second and report the
+    // real playback advance. No-op for CinemaOS playback (the coordinator ignores it).
+    val liveTvProgressTracker = remember { com.nuvio.app.features.livetv.streaming.PlaybackProgressTracker() }
+    LaunchedEffect(isLivePlayback) {
+        liveTvProgressTracker.reset()
+        if (!isLivePlayback) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(1_000L)
+            val snapshot = playbackSnapshot
+            val delta = liveTvProgressTracker.onPosition(
+                positionMs = snapshot.positionMs,
+                isPlaying = snapshot.isPlaying,
+                isLoading = snapshot.isLoading,
+            )
+            if (delta != null) {
+                com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onPlaybackProgress(delta)
+            }
+        }
+    }
+
     var desktopOpeningConsumed by remember(activeVideoId ?: parentMetaId, activeSeasonNumber, activeEpisodeNumber) { mutableStateOf(false) }
     val introKey = "${activeVideoId ?: parentMetaId ?: title}:$activeSeasonNumber:$activeEpisodeNumber"
     // Same logo the loading screen shows.
@@ -730,7 +750,12 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         // The picked source plays, so there is nothing to go back to.
                         if (sourceBeforePick?.url != activeSourceUrl) sourceBeforePick = null
                     }
-                    if (!snapshot.isLoading) initialLoadCompleted = true
+                    if (!snapshot.isLoading) {
+                        if (!initialLoadCompleted) {
+                            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onFirstFrame()
+                        }
+                        initialLoadCompleted = true
+                    }
                     if (isDesktop && snapshot.isPlaying && !snapshot.isLoading && !snapshot.isEnded) {
                         desktopOpeningConsumed = true
                     }
@@ -883,6 +908,13 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
         !initialLoadCompleted && errorMessage == null
     val bufferingNow = activeSourceUrl.isNotBlank() && playbackSnapshot.isLoading && errorMessage == null
     val isLive = isLivePlayback
+    LaunchedEffect(bufferingNow) {
+        if (bufferingNow) {
+            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onBufferingStart()
+        } else {
+            com.nuvio.app.features.livetv.streaming.LiveTvPlaybackEvents.onBufferingEnd()
+        }
+    }
     LaunchedEffect(folded) {
         if (folded) {
             controlsVisible = true

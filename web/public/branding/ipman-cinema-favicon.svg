@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <image href="/branding/ipman-logo.png" x="-43.52" y="17.52" width="180.224" height="61.44" preserveAspectRatio="none" filter="url(#glow)"/>
+  <image href="/branding/ipman-logo.png" x="-28.2" y="21.3" width="159" height="54.2" preserveAspectRatio="none" opacity=".25">
+    <animate attributeName="opacity" values=".25;.8;.34;1;.25" dur="2.7s" repeatCount="indefinite"/>
+  </image>
+</svg>
