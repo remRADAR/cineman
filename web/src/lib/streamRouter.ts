@@ -143,6 +143,14 @@ export class StreamRouter {
       const hb = this.healthOf(b.url)
       if (ha.permanentlyInvalid !== hb.permanentlyInvalid) return ha.permanentlyInvalid ? 1 : -1
       if (ha.consecutiveFailures !== hb.consecutiveFailures) return ha.consecutiveFailures - hb.consecutiveFailures
+      // Verified-playable sources outrank untried ones; untried outrank failing.
+      const sa = ha.successes > 0 ? 1 : 0
+      const sb = hb.successes > 0 ? 1 : 0
+      if (sa !== sb) return sb - sa
+      // Lower measured latency wins among equally healthy sources.
+      const la = ha.lastLatencyMs ?? Number.MAX_SAFE_INTEGER
+      const lb = hb.lastLatencyMs ?? Number.MAX_SAFE_INTEGER
+      if (la !== lb) return la - lb
       if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1
       return 0
     })
@@ -220,9 +228,32 @@ export class StreamRouter {
   }
 
   /** Playback outcome from the player: failure invalidates the cached route. */
-  recordPlaybackOutcome(url: string, ok: boolean): void {
-    if (ok) this.recordSuccess(url, this.healthOf(url).lastLatencyMs ?? 0)
-    else this.recordFailure(url)
+  recordPlaybackOutcome(url: string, ok: boolean, failureKind?: string): void {
+    if (ok) {
+      this.recordSuccess(url, this.healthOf(url).lastLatencyMs ?? 0)
+    } else {
+      this.recordFailure(url)
+      if (failureKind) {
+        const h = this.healthOf(url)
+        this.health.set(url, { ...h, lastFailureKind: failureKind })
+      }
+    }
+  }
+
+  /**
+   * Route again, ignoring the cached decision and any already-tried URLs.
+   * Used by playback recovery after a source failed mid-playback.
+   */
+  async routeFresh(
+    channelId: string,
+    sources: StreamSource[],
+    signal: AbortSignal,
+    exclude: Set<string> = new Set(),
+  ): Promise<RouteResult | null> {
+    this.cache.delete(channelId)
+    const candidates = sources.filter((s) => !exclude.has(s.url))
+    if (candidates.length === 0) return null
+    return this.route(channelId, candidates, signal)
   }
 
   private invalidateFor(url: string): void {
