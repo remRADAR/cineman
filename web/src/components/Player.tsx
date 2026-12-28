@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import Hls from 'hls.js'
+import { shouldUseHlsJs } from '../lib/playback'
 import type { StreamFormat } from '../lib/types'
 
 interface PlayerProps {
@@ -54,7 +55,7 @@ export function Player({
     video.addEventListener('error', handleError)
 
     const isHls = format === 'hls' || /\.m3u8(\?|$)/i.test(url)
-    if (isHls && !video.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
+    if (shouldUseHlsJs(isHls, Hls.isSupported())) {
       hls = new Hls({ lowLatencyMode: true, enableWorker: true, backBufferLength: 30 })
       hls.on(Hls.Events.ERROR, (_e, data) => {
         if (data.fatal) onError(`HLS ${data.type}: ${data.details}`)

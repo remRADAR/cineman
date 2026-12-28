@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Hls from 'hls.js'
+import { shouldUseHlsJs } from '../lib/playback'
 import type { TmdbDetail } from '../lib/tmdb'
 import { PlaybackBar } from './PlaybackBar'
 
@@ -120,7 +121,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     if (!video || !selected) return
     let hls: Hls | null = null
     const isHls = new URL(selected.url).pathname.toLowerCase().endsWith('.m3u8')
-    if (isHls && !video.canPlayType('application/vnd.apple.mpegurl') && Hls.isSupported()) {
+    if (shouldUseHlsJs(isHls, Hls.isSupported())) {
       hls = new Hls({ enableWorker: true, backBufferLength: 30 })
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) setMessage(`Playback failed: ${data.details}`)
