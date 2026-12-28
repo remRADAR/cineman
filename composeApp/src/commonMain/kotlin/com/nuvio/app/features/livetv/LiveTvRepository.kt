@@ -2,6 +2,8 @@ package com.nuvio.app.features.livetv
 
 import com.nuvio.app.core.storage.CinemaPrefs
 import com.nuvio.app.features.profiles.ProfileRepository
+import nuvio.composeapp.generated.resources.Res
+import org.jetbrains.compose.resources.ExperimentalResourceApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +28,7 @@ object LiveTvRepository {
     private const val FAVORITES_KEY = "ipman_live_tv_favorites_v1"
     private const val HISTORY_KEY = "ipman_live_tv_history_v1"
     private const val SNAPSHOT_LAST_UPDATED_KEY = "ipman_live_tv_snapshot_last_updated_v1"
+    private const val BUNDLED_SNAPSHOT_LOADED_KEY = "ipman_live_tv_bundled_snapshot_loaded_v1"
     private const val SNAPSHOT_URL = "https://raw.githubusercontent.com/remRADAR/iPMan/main/public/channels-snapshot.json"
     private const val SNAPSHOT_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
     private const val MAX_HISTORY = 100
@@ -106,10 +109,32 @@ object LiveTvRepository {
      * The source dataset is ~2 MB and contains the full channel directory, including
      * verified-live/offline annotations. A successful snapshot is cached per profile.
      */
+    @OptIn(ExperimentalResourceApi::class)
     suspend fun syncChannelSnapshot(force: Boolean = false): Boolean {
         ensureLoaded()
         val previousSync = CinemaPrefs.getString(scopedKey(SNAPSHOT_LAST_UPDATED_KEY))
             ?.toLongOrNull() ?: 0L
+
+        // Seed the complete catalogue from the APK before attempting any network refresh.
+        // This keeps all 5,943 channels available on first launch, including offline TVs.
+        val bundledLoaded = CinemaPrefs.getString(scopedKey(BUNDLED_SNAPSHOT_LOADED_KEY)) == "true"
+        if (!bundledLoaded) {
+            try {
+                val bundledBody = Res.readBytes("files/channels-snapshot.json").decodeToString()
+                val bundledSnapshot = withContext(Dispatchers.Default) {
+                    json.decodeFromString<LiveTvChannelSnapshot>(bundledBody)
+                }
+                if (bundledSnapshot.channels.isNotEmpty()) {
+                    applySnapshot(bundledSnapshot)
+                    CinemaPrefs.putString(scopedKey(BUNDLED_SNAPSHOT_LOADED_KEY), "true")
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the curated seed catalogue and continue with the remote fallback.
+            }
+        }
+
         if (!force && kotlin.time.Clock.System.now().toEpochMilliseconds() - previousSync < SNAPSHOT_REFRESH_INTERVAL_MS) {
             return false
         }
@@ -125,17 +150,29 @@ object LiveTvRepository {
         return try {
             val body = client.get(SNAPSHOT_URL).bodyAsText()
             if (body.isBlank() || body.length > 20_000_000) return false
-            // Decode and normalize the large channel directory away from the UI dispatcher.
             val snapshot = withContext(Dispatchers.Default) {
                 json.decodeFromString<LiveTvChannelSnapshot>(body)
             }
             if (snapshot.channels.isEmpty()) return false
 
-            val verified = snapshot.verifiedLiveChannelIds.toSet()
-            val offline = snapshot.offlineChannelIds.toSet()
-            val favorites = _favoriteIds.value
-            val snapshotChannels = withContext(Dispatchers.Default) {
-                snapshot.channels.map { item ->
+            applySnapshot(snapshot)
+            CinemaPrefs.putString(scopedKey(SNAPSHOT_LAST_UPDATED_KEY), kotlin.time.Clock.System.now().toEpochMilliseconds().toString())
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        } finally {
+            client.close()
+        }
+    }
+
+    private suspend fun applySnapshot(snapshot: LiveTvChannelSnapshot) {
+        val verified = snapshot.verifiedLiveChannelIds.toSet()
+        val offline = snapshot.offlineChannelIds.toSet()
+        val favorites = _favoriteIds.value
+        val snapshotChannels = withContext(Dispatchers.Default) {
+            snapshot.channels.map { item ->
                 LiveTvChannel(
                     id = item.id,
                     name = item.name,
@@ -154,20 +191,11 @@ object LiveTvRepository {
                     isOffline = item.id in offline,
                     isVerifiedLive = item.id in verified,
                 )
-                }
             }
-            val importedChannels = _channels.value.filter { it.playlistId != null }
-            _channels.value = (snapshotChannels + importedChannels).distinctBy { it.id }
-            CinemaPrefs.putString(scopedKey(SNAPSHOT_LAST_UPDATED_KEY), kotlin.time.Clock.System.now().toEpochMilliseconds().toString())
-            persistChannels()
-            true
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            false
-        } finally {
-            client.close()
         }
+        val importedChannels = _channels.value.filter { it.playlistId != null }
+        _channels.value = (snapshotChannels + importedChannels).distinctBy { it.id }
+        persistChannels()
     }
 
     /** Fetches and imports a remote M3U/M3U8 URL using the current platform's native Ktor engine. */
