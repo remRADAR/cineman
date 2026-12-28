@@ -35,6 +35,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          VITE_PROVIDER_API_URL: https://ipman-provider-engine.radarcharts-cache.workers.dev
       - name: Verify built bundle targets the Worker gateway
         run: |
           set -euo pipefail

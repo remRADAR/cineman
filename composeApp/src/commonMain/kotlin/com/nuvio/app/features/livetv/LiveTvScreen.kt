@@ -117,13 +117,7 @@ fun LiveTvScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val horizontalPadding = when {
-            maxWidth >= 1600.dp -> 56.dp
-            maxWidth >= 1200.dp -> 44.dp
-            maxWidth >= 840.dp -> 32.dp
-            maxWidth >= 600.dp -> 24.dp
-            else -> 16.dp
-        }
+        val horizontalPadding = liveTvHorizontalPadding(maxWidth)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,7 +135,7 @@ fun LiveTvScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "CINEMAOS  /  LIVE",
+                        "iPMAN TV  /  LIVE",
                         style = MaterialTheme.typography.labelMedium,
                         color = tokens.colors.textMuted,
                     )
@@ -183,7 +177,7 @@ fun LiveTvScreen(
                             color = tokens.colors.textMuted,
                         )
                         Text(
-                            "Your channels.\nOne CinemaOS.",
+                            "Your channels.\nOne iPMAN TV.",
                             style = MaterialTheme.typography.headlineLarge,
                             color = tokens.colors.textPrimary,
                         )
@@ -393,7 +387,7 @@ fun LiveTvScreen(
                             color = tokens.colors.textPrimary,
                         )
                         Text(
-                            if (channels.isEmpty()) "Add a playlist to bring your live channels into CinemaOS."
+                            if (channels.isEmpty()) "Add a playlist to bring your live channels into iPMAN TV."
                             else "Try another search or clear one of the active filters.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = tokens.colors.textSecondary,

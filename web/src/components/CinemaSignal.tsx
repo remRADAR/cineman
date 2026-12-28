@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 
-const LOGO = '/branding/ipman-logo.png'
+const LOGO = '/branding/ipman-logo-clean.svg'
 
 export function CinemaSignalMark({ className = '' }: { className?: string }) {
   return (
-    <span className={`cinema-signal-mark ${className}`} aria-label="iPMAN">
+    <span className={`cinema-signal-mark ${className}`} aria-label="iPMAN TV">
       <span className="cinema-signal-mark__halo" aria-hidden="true" />
       <img
         src={LOGO}
         alt=""
         aria-hidden="true"
-        width={2816}
-        height={960}
+        width={1500}
+        height={512}
         className="cinema-signal-mark__image"
       />
       <span className="cinema-signal-mark__scan" aria-hidden="true" />
@@ -43,7 +43,7 @@ export function CinemaSignalPreloader() {
 
   if (!visible) return null
   return (
-    <div className="cinema-preloader" role="status" aria-label="Loading iPMAN">
+    <div className="cinema-preloader" role="status" aria-label="Loading iPMAN TV">
       <div className="cinema-preloader__stage">
         <CinemaSignalMark className="cinema-preloader__logo" />
         <span className="cinema-preloader__caption">TUNING THE SIGNAL</span>

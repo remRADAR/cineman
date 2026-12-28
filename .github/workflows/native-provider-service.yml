@@ -99,3 +99,20 @@ jobs:
             -H "Authorization: Bearer $IPMAN_PROVIDER_API_KEY" \
             http://127.0.0.1:18788/v1/providers | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["providers"]) == 17'
           docker rm --force ipman-provider-container-ci >/dev/null
+
+      - name: Verify live Cloudflare-to-Render provider integration
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          GATEWAY="https://ipman-provider-engine.radarcharts-cache.workers.dev"
+          ORIGIN="https://ipman-tv-preview.onrender.com"
+          CURL=(curl --silent --show-error --fail --retry 4 --retry-delay 5 --retry-all-errors --max-time 60 --user-agent "iPMAN-CI/1.0 (+https://ipman-tv-preview.onrender.com)")
+          "${CURL[@]}" "$GATEWAY/health" -o /tmp/ipman-live-health.json
+          python3 -c 'import json; d=json.load(open("/tmp/ipman-live-health.json")); assert d.get("status") == "ok"'
+          "${CURL[@]}" -H "Origin: $ORIGIN" -D /tmp/ipman-live-headers.txt "$GATEWAY/v1/native/providers" -o /tmp/ipman-live-providers.json
+          grep -F "access-control-allow-origin: $ORIGIN" /tmp/ipman-live-headers.txt >/dev/null
+          python3 -c 'import json; d=json.load(open("/tmp/ipman-live-providers.json")); count=len(d.get("providers", [])); assert count == 17, f"expected 17 live providers, got {count}"'
+          "${CURL[@]}" -H "Origin: $ORIGIN" "$GATEWAY/v1/native/streams?tmdbId=550&type=movie" -o /tmp/ipman-live-streams.json
+          python3 -c 'import json; d=json.load(open("/tmp/ipman-live-streams.json")); assert isinstance(d.get("groups"), list), "live stream response must include groups"'
+          echo "Live Cloudflare Worker -> Render JVM service forwarding passed."
