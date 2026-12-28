@@ -40,6 +40,12 @@ object PlaybackFailureClassifier {
         if (regionRe.containsMatchIn(text)) {
             return PlaybackFailure(PlaybackFailureKind.REGIONAL_RESTRICTION, retryable = false, permanent = true, reason = "Restricted in this region")
         }
+        if (Regex("segment|frag", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+            return PlaybackFailure(PlaybackFailureKind.SEGMENT_ERROR, retryable = true, permanent = false, reason = "Media segment could not be loaded")
+        }
+        if (Regex("manifest", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+            return PlaybackFailure(PlaybackFailureKind.MANIFEST_ERROR, retryable = true, permanent = false, reason = "Stream manifest could not be loaded")
+        }
         if (Regex("HTTP 403|\\b403\\b").containsMatchIn(text)) {
             return if (expiredRe.containsMatchIn(text)) {
                 PlaybackFailure(PlaybackFailureKind.EXPIRED_URL, retryable = true, permanent = false, reason = "Stream URL expired")
@@ -61,12 +67,6 @@ object PlaybackFailureClassifier {
         }
         if (Regex("timeout|timed out", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
             return PlaybackFailure(PlaybackFailureKind.STARTUP_TIMEOUT, retryable = true, permanent = false, reason = "Stream did not start in time")
-        }
-        if (Regex("manifest", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
-            return PlaybackFailure(PlaybackFailureKind.MANIFEST_ERROR, retryable = true, permanent = false, reason = "Stream manifest could not be loaded")
-        }
-        if (Regex("segment|frag", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
-            return PlaybackFailure(PlaybackFailureKind.SEGMENT_ERROR, retryable = true, permanent = false, reason = "Media segment could not be loaded")
         }
         if (Regex("decod", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
             return PlaybackFailure(PlaybackFailureKind.DECODER_ERROR, retryable = true, permanent = false, reason = "This device could not decode the stream")
