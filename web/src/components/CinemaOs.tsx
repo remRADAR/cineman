@@ -14,7 +14,15 @@ import {
 } from '../lib/tmdb'
 
 /** Cinema tab: TMDB trending/popular rows, search and a detail view. */
-export function CinemaOs() {
+export function CinemaOs({
+  deepLink,
+  onOpenTitle,
+  onCloseTitle,
+}: {
+  deepLink?: { mediaType: 'movie' | 'tv'; id: number } | null
+  onOpenTitle?: (mediaType: 'movie' | 'tv', id: number) => void
+  onCloseTitle?: () => void
+} = {}) {
   const apiKey = tmdbApiKey()
   const [rows, setRows] = useState<TmdbRow[]>([])
   const [loading, setLoading] = useState(false)
@@ -60,6 +68,7 @@ export function CinemaOs() {
 
   const openDetail = useCallback(
     async (item: TmdbItem) => {
+      onOpenTitle?.(item.mediaType, item.id)
       setDetailLoading(true)
       setError(null)
       try {
@@ -70,8 +79,28 @@ export function CinemaOs() {
         setDetailLoading(false)
       }
     },
-    [apiKey],
+    [apiKey, onOpenTitle],
   )
+
+  // Deep link: /cinema/title/:type/:id opens that title's detail view.
+  const deepLinkKey = deepLink ? `${deepLink.mediaType}-${deepLink.id}` : null
+  const deepLinkHandled = useRef<string | null>(null)
+  useEffect(() => {
+    if (!deepLink || !apiKey) return
+    if (deepLinkHandled.current === deepLinkKey) return
+    deepLinkHandled.current = deepLinkKey
+    setDetailLoading(true)
+    setError(null)
+    fetchDetail(apiKey, deepLink.mediaType, deepLink.id)
+      .then(setDetail)
+      .catch((e) => setError(e instanceof TmdbError ? e.message : 'Could not load details.'))
+      .finally(() => setDetailLoading(false))
+  }, [deepLink, deepLinkKey, apiKey])
+
+  const closeDetail = useCallback(() => {
+    setDetail(null)
+    onCloseTitle?.()
+  }, [onCloseTitle])
 
   const heroItems = rows.find((row) => row.key === 'trending')?.items.filter((item) => Boolean(item.backdropPath)) ?? []
   const activeHero = heroItems.length > 0 ? heroItems[heroIndex % heroItems.length] : null
@@ -208,7 +237,7 @@ export function CinemaOs() {
       )}
 
       {(detail || detailLoading) && (
-        <div className="detail-overlay" onClick={() => setDetail(null)}>
+        <div className="detail-overlay" onClick={closeDetail}>
           <div className="detail" onClick={(e) => e.stopPropagation()} data-testid="cinema-detail">
             {detailLoading || !detail ? (
               <p className="muted">Loading details…</p>
@@ -229,7 +258,7 @@ export function CinemaOs() {
                 {detail.genres.length > 0 && <p className="genres">{detail.genres.join(' · ')}</p>}
                 <p>{detail.overview || 'No overview available.'}</p>
                 <CinemaPlayback detail={detail} />
-                <button className="import-button" onClick={() => setDetail(null)}>
+                <button className="import-button" onClick={closeDetail}>
                   Close
                 </button>
               </>
