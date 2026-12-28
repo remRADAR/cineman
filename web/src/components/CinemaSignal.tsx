@@ -10,7 +10,7 @@ export function CinemaSignalMark({ className = '' }: { className?: string }) {
         src={LOGO}
         alt=""
         aria-hidden="true"
-        width={1500}
+        width={2816}
         height={512}
         className="cinema-signal-mark__image"
       />

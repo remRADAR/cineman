@@ -1028,9 +1028,9 @@ body {
 
 /* Make the supplied neon-red iPMAN master mark legible at normal viewing distance. */
 .topbar-logo {
-  width: 164px;
+  width: 308px;
   height: 56px;
-  flex: 0 0 164px;
+  flex: 0 0 308px;
 }
 .cinema-signal-mark {
   position: relative;
@@ -1050,29 +1050,8 @@ body {
   filter: blur(18px);
   opacity: 1;
 }
-.cinema-signal-mark::before,
-.cinema-signal-mark::after {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0;
-  mix-blend-mode: screen;
-}
-.cinema-signal-mark::before {
-  inset: 8% -3%;
-  background: linear-gradient(112deg, transparent 0 15%, rgba(255,255,255,0) 24%, rgba(255,255,255,.96) 25%, rgba(255,52,64,.95) 25.5%, transparent 27% 61%, rgba(255,255,255,.85) 62%, rgba(255,35,48,.9) 62.6%, transparent 64% 100%);
-  filter: blur(.5px) drop-shadow(0 0 8px #ff2638);
-  animation: cinema-electric-arc 4.2s steps(1, end) infinite;
-}
-.cinema-signal-mark::after {
-  inset: -10% -5%;
-  background: radial-gradient(ellipse at 28% 48%, rgba(255,255,255,.9), transparent 4%), radial-gradient(ellipse at 72% 52%, rgba(255,255,255,.82), transparent 3%);
-  filter: blur(2px) drop-shadow(0 0 12px #ff2638);
-  animation: cinema-electric-flash 4.2s steps(1, end) infinite;
-}
-.cinema-preloader__stage { width: min(78vw, 560px); gap: 20px; }
-.cinema-preloader__logo { width: min(100%, 480px); }
+.cinema-preloader__stage { width: min(92vw, 900px); gap: 20px; }
+.cinema-preloader__logo { width: min(100%, 900px); }
 .cinema-preloader__caption { color: rgba(255,110,120,.84); }
 .cinema-preloader__track span { background: #ff3546; box-shadow: 0 0 12px #ff2638; }
 @keyframes cinema-electric-jolt {
@@ -1081,15 +1060,6 @@ body {
   18.4% { transform: translate3d(1px,0,0) skewX(.7deg); }
   56.2% { transform: translate3d(1px,-.5px,0) skewX(.5deg); }
   56.4% { transform: translate3d(-.8px,.5px,0) skewX(-.4deg); }
-}
-@keyframes cinema-electric-arc {
-  0%, 18%, 56%, 100% { opacity: 0; transform: translateX(-3%); }
-  18.1%, 18.35%, 56.1%, 56.45% { opacity: .96; transform: translateX(0); }
-  18.2%, 56.25% { opacity: .22; }
-}
-@keyframes cinema-electric-flash {
-  0%, 18%, 56%, 100% { opacity: 0; }
-  18.1%, 18.3%, 56.1%, 56.4% { opacity: .92; }
 }
 @keyframes cinema-neon-current {
   0%, 100% {
@@ -1114,7 +1084,7 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 700px) {
-  .topbar-logo { width: 124px; height: 43px; flex-basis: 124px; }
+  .topbar-logo { width: 233px; height: 43px; flex-basis: 233px; }
   .topbar { gap: var(--space-10); }
   .topbar nav { margin-left: auto; gap: var(--space-2); }
   .topbar button { padding: var(--space-8) var(--space-10); font-size: var(--type-body-sm); }
@@ -1131,7 +1101,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .cinema-hero__backdrop, .cinema-hero__content { animation: none !important; }
-  .cinema-signal-mark::before, .cinema-signal-mark::after { animation: none !important; }
 }
 
 
