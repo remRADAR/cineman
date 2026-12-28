@@ -239,7 +239,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
         <div className="cinema-playback__player">
           <div className="cinema-playback__now">Now playing · {selected.label}</div>
           <video ref={videoRef} playsInline preload="metadata" />
-          <PlaybackBar videoRef={videoRef} label="Cinema playback options" />
+          <PlaybackBar videoRef={videoRef} sourceKey={selected.url} label="Cinema playback options" />
         </div>
       )}
 
