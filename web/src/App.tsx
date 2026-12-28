@@ -12,12 +12,12 @@ import { defaultAdapters, resolveCandidates } from './lib/providerAdapters'
 import { rankCandidates } from './lib/regionalRouting'
 import { PlaybackTelemetry } from './lib/telemetry'
 import { ZapSessionGuard } from './lib/zapGuard'
+import { useAppRouter } from './lib/router'
 import type { LiveTvChannel, RouteResult } from './lib/types'
 
-type Tab = 'cinema' | 'livetv'
-
 export default function App() {
-  const [tab, setTab] = useState<Tab>('livetv')
+  const { route, navigate } = useAppRouter()
+  const tab = route.tab
   const [channels, setChannels] = useState<LiveTvChannel[]>([])
   const [catalogueLoading, setCatalogueLoading] = useState(true)
   const [visibleLimit, setVisibleLimit] = useState(300)
@@ -84,7 +84,8 @@ export default function App() {
   }, [])
 
   const selectChannel = useCallback(
-    async (channel: LiveTvChannel) => {
+    async (channel: LiveTvChannel, options?: { fromRoute?: boolean }) => {
+      if (!options?.fromRoute) navigate({ tab: 'livetv', channelId: channel.id })
       const token = guard.current.begin(channel.id)
       selectionStartedAt.current = performance.now()
       setError(null)
@@ -113,8 +114,20 @@ export default function App() {
       setPlaying({ channel, route })
       setStatus('')
     },
-    [],
+    [navigate],
   )
+
+  // Deep link: /livetv/channel/:id opens that channel once the catalogue is loaded.
+  const deepLinkHandled = useRef<string | null>(null)
+  useEffect(() => {
+    if (route.tab !== 'livetv' || !route.channelId) return
+    if (catalogueLoading) return
+    if (deepLinkHandled.current === route.channelId) return
+    const channel = allChannels.find((c) => c.id === route.channelId)
+    if (!channel) return
+    deepLinkHandled.current = route.channelId
+    void selectChannel(channel, { fromRoute: true })
+  }, [route.tab, route.channelId, catalogueLoading, allChannels, selectChannel])
 
   const onFirstFrame = useCallback(() => {
     const now = performance.now()
@@ -164,21 +177,27 @@ export default function App() {
           <button
             className={tab === 'cinema' ? 'active' : ''}
             data-testid="tab-cinema"
-            onClick={() => setTab('cinema')}
+            onClick={() => navigate({ tab: 'cinema' })}
           >
             Cinema
           </button>
           <button
             className={tab === 'livetv' ? 'active' : ''}
             data-testid="tab-livetv"
-            onClick={() => setTab('livetv')}
+            onClick={() => navigate({ tab: 'livetv' })}
           >
             Live TV
           </button>
         </nav>
       </header>
 
-      {tab === 'cinema' && <CinemaOs />}
+      {tab === 'cinema' && (
+        <CinemaOs
+          deepLink={route.mediaType && route.titleId ? { mediaType: route.mediaType, id: route.titleId } : null}
+          onOpenTitle={(mediaType, id) => navigate({ tab: 'cinema', mediaType, titleId: id })}
+          onCloseTitle={() => navigate({ tab: 'cinema' })}
+        />
+      )}
 
       {tab === 'livetv' && (
         <main className="livetv">
