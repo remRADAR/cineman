@@ -177,7 +177,7 @@ fun LiveTvScreen(
                             color = tokens.colors.textMuted,
                         )
                         Text(
-                            "Your channels.\nOne CinemaOS.",
+                            "Your channels.\nOne iPMAN TV.",
                             style = MaterialTheme.typography.headlineLarge,
                             color = tokens.colors.textPrimary,
                         )
