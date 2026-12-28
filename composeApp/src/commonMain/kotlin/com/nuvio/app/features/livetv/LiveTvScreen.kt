@@ -135,7 +135,7 @@ fun LiveTvScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "CINEMAOS  /  LIVE",
+                        "iPMAN TV  /  LIVE",
                         style = MaterialTheme.typography.labelMedium,
                         color = tokens.colors.textMuted,
                     )
@@ -387,7 +387,7 @@ fun LiveTvScreen(
                             color = tokens.colors.textPrimary,
                         )
                         Text(
-                            if (channels.isEmpty()) "Add a playlist to bring your live channels into CinemaOS."
+                            if (channels.isEmpty()) "Add a playlist to bring your live channels into iPMAN TV."
                             else "Try another search or clear one of the active filters.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = tokens.colors.textSecondary,
