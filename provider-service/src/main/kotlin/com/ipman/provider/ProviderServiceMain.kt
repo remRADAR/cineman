@@ -34,6 +34,24 @@ fun main() {
         }
     }
 
+    // Root descriptor and JSON 404 for unknown paths. Without this context the JDK
+    // HttpServer answers "/" with a plain-text "No context found for request" 404.
+    server.createContext("/") { exchange ->
+        if (exchange.requestMethod != "GET") {
+            exchange.respond(405, errorJson("method_not_allowed"))
+        } else if (exchange.requestURI.path == "/") {
+            exchange.respond(
+                200,
+                JSONObject()
+                    .put("service", "ipman-native-provider-service")
+                    .put("ok", true)
+                    .put("endpoints", JSONArray().put("/health").put("/v1/providers").put("/v1/streams"))
+            )
+        } else {
+            exchange.respond(404, errorJson("not_found"))
+        }
+    }
+
     server.createContext("/v1/providers") { exchange ->
         if (!exchange.authorized(apiKey)) {
             exchange.respond(401, errorJson("unauthorized"))
