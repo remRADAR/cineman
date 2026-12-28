@@ -59,9 +59,9 @@ test.beforeEach(async ({ page }) => {
   await stubCatalogue(page)
 })
 
-test('app loads with the CinemaOS signal mark and responsive channel grid', async ({ page }) => {
+test('app loads with the iPMAN TV signal mark and responsive channel grid', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.topbar-logo img')).toHaveAttribute('src', '/branding/ipman-logo.png')
+  await expect(page.locator('.topbar-logo img')).toHaveAttribute('src', '/branding/ipman-logo-clean.svg')
   await expect(page.getByTestId('channel-list')).toBeVisible()
   await expect(page.getByTestId('channel-list')).toHaveCSS('display', 'grid')
   await expect(page.getByTestId('channel-item')).toHaveCount(2)
@@ -121,7 +121,7 @@ test('playlist import rejects invalid content with a clear error', async ({ page
   await expect(page.getByTestId('playlist-import-error')).toContainText('not an M3U playlist')
 })
 
-test('CinemaOS tab renders', async ({ page }) => {
+test('Cinema tab renders', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('tab-cinema').click()
   await expect(page.getByTestId('cinemaos')).toBeVisible()
