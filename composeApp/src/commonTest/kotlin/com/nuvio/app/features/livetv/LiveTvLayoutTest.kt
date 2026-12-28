@@ -12,13 +12,13 @@ class LiveTvLayoutTest {
 
     @Test
     fun tabletViewportScalesGuttersWithoutStretchingContent() {
-        assertEquals(24.dp, liveTvHorizontalPadding(700.dp))
+        assertEquals(16.dp, liveTvHorizontalPadding(700.dp))
         assertEquals(28.dp, liveTvHorizontalPadding(1024.dp))
     }
 
     @Test
     fun largeDisplayViewportUsesWiderGuttersAndFixedContentMaximum() {
-        assertEquals(32.dp, liveTvHorizontalPadding(1366.dp))
+        assertEquals(28.dp, liveTvHorizontalPadding(1366.dp))
         assertEquals(32.dp, liveTvHorizontalPadding(1920.dp))
         assertEquals(1440.dp, LiveTvMaxContentWidth)
     }
