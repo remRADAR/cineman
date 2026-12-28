@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/ipman-tv-native-provider-service
     paths:
       - "composeApp/src/commonMain/kotlin/com/nuvio/app/features/livetv/**"
       - "composeApp/src/commonTest/kotlin/com/nuvio/app/features/livetv/**"

@@ -11,7 +11,13 @@ RUN apt-get update && apt-get install --yes --no-install-recommends \
 COPY . .
 # Configure only the modules required by the JVM provider service. The Android
 # application and baseline-profile modules eagerly require a local Android SDK.
-RUN ./gradlew -PipmanProviderServiceOnly=true :provider-service:installDist --no-daemon
+# Cap the Gradle and Kotlin compiler heaps: the repository defaults (4 GiB each)
+# exceed the 8 GiB build container and the build is OOM-killed.
+ENV GRADLE_OPTS="-Xmx2g -Dorg.gradle.daemon=false"
+RUN ./gradlew -PipmanProviderServiceOnly=true :provider-service:installDist --no-daemon \
+    -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m" \
+    -Dkotlin.daemon.jvmargs="-Xmx2g" \
+    --max-workers=2
 
 # Keep the runtime image free of compilers and development headers.
 FROM eclipse-temurin:17-jre-noble AS runtime

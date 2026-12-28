@@ -207,18 +207,18 @@ export default function App() {
               </ul>
             )}
             <div className="channel-filters">
-            <input
-              className="search"
-              placeholder="Search channels"
-              value={query}
-              data-testid="channel-search"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <select className="group" value={group} onChange={(e) => setGroup(e.target.value)}>
-              {groups.map((g) => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
+              <input
+                className="search"
+                placeholder="Search channels"
+                value={query}
+                data-testid="channel-search"
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <select className="group" value={group} onChange={(e) => setGroup(e.target.value)}>
+                {groups.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
             </div>
             <ul className="channels" data-testid="channel-list">
               {visible.slice(0, visibleLimit).map((c) => (
