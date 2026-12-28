@@ -169,7 +169,7 @@ export default function App() {
                 {status || 'Select a channel'}
               </div>
             )}
-            {playing && <PlaybackBar videoRef={liveVideoRef} label="Live TV playback options" />}
+            {playing && <PlaybackBar videoRef={liveVideoRef} sourceKey={playing.route.source.url} label="Live TV playback options" />}
             {error && (
               <div className="error" role="alert" data-testid="livetv-error">
                 {error}
