@@ -2,7 +2,7 @@ name: iPMan Web Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/ipman-tv-native-provider-service]
     paths:
       - "web/**"
       - ".github/workflows/web-build.yml"
