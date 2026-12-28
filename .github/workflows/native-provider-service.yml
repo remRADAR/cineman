@@ -112,7 +112,7 @@ jobs:
           python3 -c 'import json; d=json.load(open("/tmp/ipman-live-health.json")); assert d.get("status") == "ok"'
           "${CURL[@]}" -H "Origin: $ORIGIN" -D /tmp/ipman-live-headers.txt "$GATEWAY/v1/native/providers" -o /tmp/ipman-live-providers.json
           grep -F "access-control-allow-origin: $ORIGIN" /tmp/ipman-live-headers.txt >/dev/null
-          python3 -c 'import json; d=json.load(open("/tmp/ipman-live-providers.json")); assert len(d.get("providers", [])) == 17, f"expected 17 live providers, got {len(d.get(chr(112)+chr(114)+chr(111)+chr(118)+chr(105)+chr(100)+chr(101)+chr(114)+chr(115), []))}"'
+          python3 -c 'import json; d=json.load(open("/tmp/ipman-live-providers.json")); count=len(d.get("providers", [])); assert count == 17, f"expected 17 live providers, got {count}"'
           "${CURL[@]}" -H "Origin: $ORIGIN" "$GATEWAY/v1/native/streams?tmdbId=550&type=movie" -o /tmp/ipman-live-streams.json
           python3 -c 'import json; d=json.load(open("/tmp/ipman-live-streams.json")); assert isinstance(d.get("groups"), list), "live stream response must include groups"'
           echo "Live Cloudflare Worker -> Render JVM service forwarding passed."
