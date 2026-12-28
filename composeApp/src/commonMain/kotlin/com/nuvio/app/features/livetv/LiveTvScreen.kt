@@ -117,13 +117,7 @@ fun LiveTvScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val horizontalPadding = when {
-            maxWidth >= 1600.dp -> 56.dp
-            maxWidth >= 1200.dp -> 44.dp
-            maxWidth >= 840.dp -> 32.dp
-            maxWidth >= 600.dp -> 24.dp
-            else -> 16.dp
-        }
+        val horizontalPadding = liveTvHorizontalPadding(maxWidth)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
