@@ -4,10 +4,11 @@ type PlaybackBarProps = {
   videoRef: RefObject<HTMLVideoElement>
   label?: string
   className?: string
+  sourceKey?: string
 }
 
 /** Shared iPMAN playback controls for Live TV and Cinema. */
-export function PlaybackBar({ videoRef, label = 'Playback options', className = '' }: PlaybackBarProps) {
+export function PlaybackBar({ videoRef, label = 'Playback options', className = '', sourceKey }: PlaybackBarProps) {
   const [muted, setMuted] = useState(true)
   const [volume, setVolume] = useState(1)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -29,7 +30,7 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
       video.removeEventListener('pause', onPause)
       video.removeEventListener('volumechange', onVolume)
     }
-  }, [videoRef])
+  }, [videoRef, sourceKey])
   const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain')
   const [speed, setSpeed] = useState('1')
   const [notice, setNotice] = useState('')
