@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 class CncVerseScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-cncverse"
-    override val name = "CinemaOS · CNCVerse"
+    override val name = "iPMAN TV · CNCVerse"
     override val description = "CNCVerse Bridge (direct links)"
     override val budgetMs = 20_000L
 
