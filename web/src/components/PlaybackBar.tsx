@@ -5,10 +5,12 @@ type PlaybackBarProps = {
   label?: string
   className?: string
   sourceKey?: string
+  dataSaver?: boolean
+  onDataSaverChange?: (enabled: boolean) => void
 }
 
 /** Shared iPMAN playback controls for Live TV and Cinema. */
-export function PlaybackBar({ videoRef, label = 'Playback options', className = '', sourceKey }: PlaybackBarProps) {
+export function PlaybackBar({ videoRef, label = 'Playback options', className = '', sourceKey, dataSaver = false, onDataSaverChange }: PlaybackBarProps) {
   const [muted, setMuted] = useState(true)
   const [volume, setVolume] = useState(1)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -111,6 +113,17 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
       <details className="ipman-playbar__settings">
         <summary>Advanced</summary>
         <div className="ipman-playbar__panel">
+          {onDataSaverChange && (
+            <label className="ipman-playbar__data-saver">
+              <input
+                type="checkbox"
+                data-testid="data-saver-toggle"
+                checked={dataSaver}
+                onChange={(event) => onDataSaverChange(event.target.checked)}
+              />
+              <span>Data saver<small>Cap HLS quality at 720p where available</small></span>
+            </label>
+          )}
           <label>Screen fit
             <select value={fit} onChange={(event) => {
               const next = event.target.value as typeof fit

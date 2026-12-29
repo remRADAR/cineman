@@ -1313,6 +1313,10 @@ body {
   box-shadow:0 14px 40px rgba(0,0,0,.55);
 }
 .ipman-playbar__panel label { display:grid; gap:5px; color:#b8bec5; font-size:11px; }
+.ipman-playbar__panel .ipman-playbar__data-saver { grid-column:1/-1; display:flex; align-items:center; gap:8px; }
+.ipman-playbar__data-saver input { width:16px; height:16px; accent-color:#f5f7f8; }
+.ipman-playbar__data-saver span { display:grid; gap:2px; }
+.ipman-playbar__data-saver small { color:var(--color-text-muted); font-size:10px; }
 .ipman-playbar__panel select { width:100%; }
 .ipman-playbar__notice { flex:1 1 100%; color:#e4e4e7; font-size:11px; }
 .app.app--livetv .player-wrap { display:flex; flex-direction:column; }
