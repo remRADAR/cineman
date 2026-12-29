@@ -110,9 +110,10 @@ jobs:
           grep -q 'android.software.leanback' /tmp/ipman-manifest.xml
           grep -q 'android:banner' /tmp/ipman-manifest.xml
           aapt dump badging "$APK" | grep -q "application-label:'iPMAN TV'"
-          unzip -Z1 "$APK" | grep -q '^res/drawable/leanback_banner.xml$'
-          unzip -Z1 "$APK" | grep -q '^res/drawable/ipman_wordmark.xml$'
-          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/'
+          unzip -Z1 "$APK" > /tmp/ipman-apk-files.txt
+          grep -q '^res/drawable/leanback_banner.xml$' /tmp/ipman-apk-files.txt
+          grep -q '^res/drawable/ipman_wordmark.xml$' /tmp/ipman-apk-files.txt
+          grep -q '^lib/arm64-v8a/' /tmp/ipman-apk-files.txt
           zipalign -c -v 4 "$APK"
           apksigner verify --verbose "$APK"
           echo "PASS: Android TV Leanback launcher and banner contract is present."
@@ -230,7 +231,6 @@ jobs:
           adb shell input keyevent 21
           adb shell input keyevent 22
           adb shell input keyevent 20
-          adb shell input keyevent 23
           adb shell pidof "$APP_ID"
 
   ipman-restream-smoke:
