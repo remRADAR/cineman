@@ -5,6 +5,7 @@ import { Player } from './components/Player'
 import { PlaybackBar } from './components/PlaybackBar'
 import { PlaylistImport } from './components/PlaylistImport'
 import { loadCatalogue } from './lib/catalogue'
+import { loadDataSaver, saveDataSaver } from './lib/dataSaver'
 import { loadPlaylists, savePlaylists, type ImportedPlaylist } from './lib/playlists'
 import { createHttpStreamValidator, StreamRouter } from './lib/streamRouter'
 import { PlaybackRecoveryController, type PlaybackErrorInput } from './lib/playbackRecovery'
@@ -27,6 +28,7 @@ export default function App() {
   const [playing, setPlaying] = useState<{ channel: LiveTvChannel; route: RouteResult } | null>(null)
   const [status, setStatus] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  const [dataSaver, setDataSaver] = useState(loadDataSaver)
 
   const liveVideoRef = useRef<HTMLVideoElement>(null)
   const guard = useRef(new ZapSessionGuard())
@@ -48,6 +50,17 @@ export default function App() {
         if (!controller.signal.aborted) setCatalogueLoading(false)
       })
     return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    const handleOffline = () => setError('You are offline. Connect to Wi-Fi or mobile data to watch live TV.')
+    const handleOnline = () => setError((current) => current?.startsWith('You are offline.') ? null : current)
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener('online', handleOnline)
+    return () => {
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('online', handleOnline)
+    }
   }, [])
 
   const importedChannels = useMemo(() => playlists.flatMap((p) => p.channels), [playlists])
@@ -83,8 +96,18 @@ export default function App() {
     })
   }, [])
 
+  const onDataSaverChange = useCallback((enabled: boolean) => {
+    setDataSaver(enabled)
+    saveDataSaver(enabled)
+  }, [])
+
   const selectChannel = useCallback(
     async (channel: LiveTvChannel) => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setStatus('')
+        setError('You are offline. Connect to Wi-Fi or mobile data to watch live TV.')
+        return
+      }
       const token = guard.current.begin(channel.id)
       selectionStartedAt.current = performance.now()
       setError(null)
@@ -129,6 +152,12 @@ export default function App() {
       if (!current) return
       const failedUrl = playing?.route.source.url
       if (!failedUrl) return
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        telemetry.current.fail()
+        setStatus('')
+        setError('You are offline. Reconnect to Wi-Fi or mobile data to continue live TV.')
+        return
+      }
       setStatus('Recovering…')
       const outcome = await recovery.current.recover(
         current.channel.id,
@@ -193,13 +222,14 @@ export default function App() {
                 onBufferingEnd={() => telemetry.current.bufferingEnd()}
                 onProgress={(ms) => telemetry.current.progress(ms)}
                 onError={onError}
+                dataSaver={dataSaver}
               />
             ) : (
               <div className="player placeholder" data-testid="player-placeholder">
                 {status || 'Select a channel'}
               </div>
             )}
-            {playing && <PlaybackBar videoRef={liveVideoRef} sourceKey={playing.route.source.url} label="Live TV playback options" />}
+            {playing && <PlaybackBar videoRef={liveVideoRef} sourceKey={playing.route.source.url} label="Live TV playback options" dataSaver={dataSaver} onDataSaverChange={onDataSaverChange} />}
             {error && (
               <div className="error" role="alert" data-testid="livetv-error">
                 {error}

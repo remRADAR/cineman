@@ -28,6 +28,7 @@ npm run build      # production bundle in web/dist
 - `src/lib/telemetry.ts` — port of `PlaybackTelemetry` (TTFF, zap, rebuffer ratio, cold/warm split, p50/p95).
 - `src/lib/catalogue.ts` — snapshot contract from `LiveTvRepository.kt` (6 h cache).
 - `src/components/Player.tsx` — native `<video>` HLS where supported, HLS.js otherwise; muted autoplay attempt.
+- `src/lib/dataSaver.ts` — persisted Live TV data-saver preference and in-place HLS quality capping at 720p where available.
 - `public/manifest.webmanifest`, `public/sw.js` — PWA shell (offline shell only, never caches video).
 
 ## Not yet implemented

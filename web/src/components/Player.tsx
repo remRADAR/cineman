@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import Hls from 'hls.js'
 import { shouldUseHlsJs } from '../lib/playback'
+import { applyDataSaver } from '../lib/dataSaver'
 import type { PlaybackErrorInput } from '../lib/playbackRecovery'
 import type { StreamFormat } from '../lib/types'
 
@@ -13,6 +14,7 @@ interface PlayerProps {
   onProgress: (positionMs: number) => void
   onError: (error: PlaybackErrorInput) => void
   videoRef?: RefObject<HTMLVideoElement>
+  dataSaver?: boolean
 }
 
 /**
@@ -29,9 +31,17 @@ export function Player({
   onProgress,
   onError,
   videoRef: suppliedVideoRef,
+  dataSaver = false,
 }: PlayerProps) {
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const videoRef = suppliedVideoRef ?? localVideoRef
+  const hlsRef = useRef<Hls | null>(null)
+  const dataSaverRef = useRef(dataSaver)
+
+  useEffect(() => {
+    dataSaverRef.current = dataSaver
+    if (hlsRef.current) applyDataSaver(hlsRef.current, dataSaver)
+  }, [dataSaver])
 
   useEffect(() => {
     const video = videoRef.current
@@ -61,8 +71,15 @@ export function Player({
 
     const isHls = format === 'hls' || /\.m3u8(\?|$)/i.test(url)
     if (shouldUseHlsJs(isHls, Hls.isSupported())) {
-      hls = new Hls({ lowLatencyMode: true, enableWorker: true, backBufferLength: 30 })
-      hls.on(Hls.Events.ERROR, (_e, data) => {
+      const player = new Hls({ lowLatencyMode: true, enableWorker: true, backBufferLength: 30 })
+      hls = player
+      hlsRef.current = player
+      const applyQuality = () => {
+        if (dataSaverRef.current) applyDataSaver(player, true)
+      }
+      player.on(Hls.Events.MANIFEST_PARSED, applyQuality)
+      player.on(Hls.Events.LEVELS_UPDATED, applyQuality)
+      player.on(Hls.Events.ERROR, (_e, data) => {
         if (!data.fatal) return
         const status = (data.response as { code?: number } | undefined)?.code ?? null
         onError({
@@ -71,8 +88,9 @@ export function Player({
           httpStatus: status,
         })
       })
-      hls.loadSource(url)
-      hls.attachMedia(video)
+      applyQuality()
+      player.loadSource(url)
+      player.attachMedia(video)
     } else {
       video.src = url
     }
@@ -94,6 +112,7 @@ export function Player({
       video.removeEventListener('waiting', handleWaiting)
       video.removeEventListener('timeupdate', handleTime)
       video.removeEventListener('error', handleError)
+      if (hlsRef.current === hls) hlsRef.current = null
       hls?.destroy()
       video.removeAttribute('src')
       video.load()

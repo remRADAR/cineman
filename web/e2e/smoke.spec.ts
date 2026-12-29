@@ -96,6 +96,32 @@ test('channel selection starts playback and reports time-to-first-frame', async 
   console.log(`TTFF (click -> first frame, local HLS, headless Chromium): ${ttffMs} ms`)
 })
 
+test('data saver preference persists across channel sessions', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('channel-item').first().click()
+  await expect(page.getByTestId('now-playing')).toHaveText('E2E One')
+  await page.locator('.ipman-playbar__settings summary').click()
+  const toggle = page.getByTestId('data-saver-toggle')
+  await toggle.check()
+  await expect(toggle).toBeChecked()
+  expect(await page.evaluate(() => localStorage.getItem('ipman.data-saver.v1'))).toBe('true')
+  await expect(page.getByTestId('now-playing')).toHaveText('E2E One')
+
+  await page.reload()
+  await page.getByTestId('channel-item').first().click()
+  await expect(page.getByTestId('now-playing')).toHaveText('E2E One')
+  await page.locator('.ipman-playbar__settings summary').click()
+  await expect(page.getByTestId('data-saver-toggle')).toBeChecked()
+})
+
+test('offline channel selection explains the connectivity requirement', async ({ page }) => {
+  await page.goto('/')
+  await page.context().setOffline(true)
+  await page.getByTestId('channel-item').first().click()
+  await expect(page.getByTestId('livetv-error')).toContainText('You are offline')
+  await page.context().setOffline(false)
+})
+
 test('playlist import by file adds channels and survives reload', async ({ page }) => {
   await page.goto('/')
   const m3u = '#EXTM3U\n#EXTINF:-1 tvg-id="imp.one" group-title="Imported",Imported One\nhttp://127.0.0.1:4173/e2e/hls/index.m3u8\n'
