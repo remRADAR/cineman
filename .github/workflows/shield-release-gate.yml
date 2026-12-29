@@ -1,0 +1,61 @@
+name: CINEMAN Shield Release Gate
+
+on:
+  workflow_run:
+    workflows:
+      - CINEMAN Shield
+      - iPMan Web Build
+      - iPMAN Android Native Validation
+      - iPMAN Live TV Native Validation
+      - Android TV Package Contract and iPMan Restream Validation
+      - Native provider service
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+jobs:
+  release-gate:
+    name: Evaluate Shield release readiness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Download Shield static report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --commit "$SHA" --workflow "CINEMAN Shield" --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" --name shield-reports --dir shield-artifacts
+          fi
+          if [ -f shield-artifacts/status.json ]; then
+            cp shield-artifacts/status.json shield/reports/status.json
+            cp shield-artifacts/status.md shield/reports/status.md
+          else
+            node shield/lib/orchestrator.mjs --skip-npm-audit || true
+          fi
+      - name: Evaluate required workflow gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node shield/lib/release-gate.mjs --sha "${{ github.event.workflow_run.head_sha || github.sha }}" --static-report shield/reports/status.json
+      - name: Upload release gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shield-release-gate
+          path: |
+            shield/reports/release-gate.json
+            shield/reports/release-gate.md
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-12-29T02:22:43.189Z",
+  "strict": false,
+  "error": null,
+  "passed": 9,
+  "total": 12,
+  "results": [
+    {
+      "name": "Red Bull TV",
+      "ok": false,
+      "reason": "variant HTTP 404"
+    },
+    {
+      "name": "Al Jazeera English",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "ABC News Live",
+      "ok": false,
+      "reason": "variant HTTP 404"
+    },
+    {
+      "name": "Discover Pakistan HD",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "Dunya News HD",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "ABN Urdu",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "00s Replay",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "90s Throwback",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "50 Cent Action",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "World Poker Tour",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "WildEarth TV",
+      "ok": true,
+      "reason": "manifest, variant and first media segment reachable"
+    },
+    {
+      "name": "2GB (1080p)",
+      "ok": false,
+      "reason": "variant HTTP 404"
+    }
+  ]
+}

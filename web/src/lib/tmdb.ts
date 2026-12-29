@@ -22,10 +22,36 @@ export interface TmdbItem {
   releaseDate: string | null
 }
 
+export interface TmdbSeasonSummary {
+  id: number
+  name: string
+  seasonNumber: number
+  episodeCount: number
+  posterPath: string | null
+}
+
+export interface TmdbEpisode {
+  id: number
+  name: string
+  overview: string
+  episodeNumber: number
+  seasonNumber: number
+  airDate: string | null
+  stillPath: string | null
+  runtimeMinutes: number | null
+}
+
+export interface TmdbSeasonDetail {
+  seasonNumber: number
+  name: string
+  episodes: TmdbEpisode[]
+}
+
 export interface TmdbDetail extends TmdbItem {
   genres: string[]
   runtimeMinutes: number | null
   seasons: number | null
+  seasonSummaries: TmdbSeasonSummary[]
   status: string | null
   tagline: string | null
 }
@@ -89,6 +115,13 @@ export function mapTmdbDetail(raw: RawTmdbItem & {
   genres?: { name: string }[]
   runtime?: number | null
   number_of_seasons?: number | null
+  seasons?: Array<{
+    id: number
+    name?: string
+    season_number?: number
+    episode_count?: number
+    poster_path?: string | null
+  }>
   status?: string | null
   tagline?: string | null
 }, mediaType: MediaType): TmdbDetail {
@@ -97,6 +130,13 @@ export function mapTmdbDetail(raw: RawTmdbItem & {
     genres: (raw.genres ?? []).map((g) => g.name),
     runtimeMinutes: raw.runtime ?? null,
     seasons: raw.number_of_seasons ?? null,
+    seasonSummaries: (raw.seasons ?? []).map((season) => ({
+      id: season.id,
+      name: season.name ?? `Season ${season.season_number ?? 1}`,
+      seasonNumber: season.season_number ?? 1,
+      episodeCount: season.episode_count ?? 0,
+      posterPath: season.poster_path ?? null,
+    })),
     status: raw.status ?? null,
     tagline: raw.tagline ?? null,
   }
@@ -150,6 +190,37 @@ export async function fetchDetail(apiKey: string, mediaType: MediaType, id: numb
     tagline?: string | null
   }>(buildTmdbUrl(`${mediaType}/${id}`, apiKey), signal)
   return mapTmdbDetail(raw, mediaType)
+}
+
+export async function fetchSeasonDetails(apiKey: string, id: number, seasonNumber: number, signal?: AbortSignal): Promise<TmdbSeasonDetail> {
+  const raw = await getJson<{
+    name?: string
+    season_number?: number
+    episodes?: Array<{
+      id: number
+      name?: string
+      overview?: string
+      episode_number?: number
+      season_number?: number
+      air_date?: string
+      still_path?: string | null
+      runtime?: number | null
+    }>
+  }>(buildTmdbUrl(`tv/${id}/season/${seasonNumber}`, apiKey), signal)
+  return {
+    seasonNumber: raw.season_number ?? seasonNumber,
+    name: raw.name ?? `Season ${seasonNumber}`,
+    episodes: (raw.episodes ?? []).map((episode) => ({
+      id: episode.id,
+      name: episode.name ?? `Episode ${episode.episode_number ?? 1}`,
+      overview: episode.overview ?? '',
+      episodeNumber: episode.episode_number ?? 1,
+      seasonNumber: episode.season_number ?? seasonNumber,
+      airDate: episode.air_date ?? null,
+      stillPath: episode.still_path ?? null,
+      runtimeMinutes: episode.runtime ?? null,
+    })),
+  }
 }
 
 export async function loadCinemaRows(apiKey: string, signal?: AbortSignal): Promise<TmdbRow[]> {

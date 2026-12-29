@@ -1,0 +1,82 @@
+[
+  {
+    "name": "startup timeout",
+    "input": { "message": "startup timeout" },
+    "expected": { "kind": "startup_timeout", "retryable": true, "permanent": false, "reason": "Stream did not start in time" }
+  },
+  {
+    "name": "timeout before first frame",
+    "input": { "message": "stream timed out before first frame", "timedOut": true },
+    "expected": { "kind": "startup_timeout", "retryable": true, "permanent": false, "reason": "Stream did not start in time" }
+  },
+  {
+    "name": "playback stall",
+    "input": { "message": "playback stall detected" },
+    "expected": { "kind": "stall", "retryable": true, "permanent": false, "reason": "Playback stalled" }
+  },
+  {
+    "name": "buffering stalled",
+    "input": { "message": "buffering stalled" },
+    "expected": { "kind": "stall", "retryable": true, "permanent": false, "reason": "Playback stalled" }
+  },
+  {
+    "name": "manifest failure",
+    "input": { "message": "manifest load failed" },
+    "expected": { "kind": "manifest_error", "retryable": true, "permanent": false, "reason": "Stream manifest could not be loaded" }
+  },
+  {
+    "name": "fragment failure",
+    "input": { "hlsDetails": "fragLoadError" },
+    "expected": { "kind": "segment_error", "retryable": true, "permanent": false, "reason": "Media segment could not be loaded" }
+  },
+  {
+    "name": "HTTP 403",
+    "input": { "httpStatus": 403 },
+    "expected": { "kind": "http_403", "retryable": false, "permanent": true, "reason": "Source refused access (HTTP 403)" }
+  },
+  {
+    "name": "HTTP 404",
+    "input": { "httpStatus": 404 },
+    "expected": { "kind": "http_404", "retryable": false, "permanent": true, "reason": "Source not found (HTTP 404)" }
+  },
+  {
+    "name": "HTTP 429",
+    "input": { "httpStatus": 429 },
+    "expected": { "kind": "http_429", "retryable": true, "permanent": false, "reason": "Source is rate limiting (HTTP 429)" }
+  },
+  {
+    "name": "HTTP 503",
+    "input": { "httpStatus": 503 },
+    "expected": { "kind": "http_5xx", "retryable": true, "permanent": false, "reason": "Source server error" }
+  },
+  {
+    "name": "regional restriction",
+    "input": { "message": "geo-blocked in your region" },
+    "expected": { "kind": "regional_restriction", "retryable": false, "permanent": true, "reason": "Restricted in this region" }
+  },
+  {
+    "name": "decoder failure",
+    "input": { "message": "decoder init failed" },
+    "expected": { "kind": "decoder_error", "retryable": true, "permanent": false, "reason": "This device could not decode the stream" }
+  },
+  {
+    "name": "audio failure",
+    "input": { "message": "audio init failed" },
+    "expected": { "kind": "audio_error", "retryable": true, "permanent": false, "reason": "Audio could not be initialised" }
+  },
+  {
+    "name": "network interruption",
+    "input": { "message": "network interruption" },
+    "expected": { "kind": "network", "retryable": true, "permanent": false, "reason": "Network interruption" }
+  },
+  {
+    "name": "expired URL versus access failure",
+    "input": { "message": "HTTP 403 expired URL", "httpStatus": 403 },
+    "expected": { "kind": "expired_url", "retryable": true, "permanent": false, "reason": "Stream URL expired" }
+  },
+  {
+    "name": "authentication failure",
+    "input": { "message": "token expired" },
+    "expected": { "kind": "auth", "retryable": false, "permanent": true, "reason": "Source requires authentication" }
+  }
+]

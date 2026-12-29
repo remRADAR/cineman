@@ -1,5 +1,6 @@
-const CACHE = 'ipman-web-v2'
+const CACHE = 'ipman-web-v3'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest']
+const STATIC_DESTINATIONS = new Set(['script', 'style', 'image', 'font', 'worker', 'manifest'])
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()))
@@ -11,7 +12,8 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-// Network-first for navigation, cache-first for static assets. Never caches video.
+// Network-first for navigation and cache-first only for successful static assets.
+// API, provider, playlist, subtitle, and media requests always stay on the network.
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
@@ -21,10 +23,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(req).catch(() => caches.match('/index.html')))
     return
   }
+  if (!STATIC_DESTINATIONS.has(req.destination)) return
   event.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      const copy = res.clone()
-      caches.open(CACHE).then((c) => c.put(req, copy))
+      if (res.ok) {
+        const copy = res.clone()
+        caches.open(CACHE).then((c) => c.put(req, copy))
+      }
       return res
     })),
   )

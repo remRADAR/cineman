@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "e2e": "playwright test",
+    "e2e:cinema": "playwright test --config playwright.cinema.config.ts",
     "e2e:install": "playwright install --with-deps chromium"
   },
   "dependencies": {

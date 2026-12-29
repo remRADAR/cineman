@@ -1,0 +1,16 @@
+[
+  {
+    "findingCode": "SECRET_ASSIGNED-SECRET",
+    "file": "composeApp/src/jvmSharedMain/kotlin/com/nuvio/app/features/cinemaos/JvmCinemaOsAccountService.kt",
+    "status": "pending-human-review",
+    "reason": "The hardcoded Firebase web client identifier requires owner review. Confirm whether it is a public client identifier or rotate and externalize it before approval.",
+    "evidence": "Shield static secret scan; no secret value is stored in this exception record."
+  },
+  {
+    "findingCode": "ANDROID_CLEARTEXT_ENABLED",
+    "file": "androidApp/src/main/AndroidManifest.xml",
+    "status": "pending-human-review",
+    "reason": "Cleartext traffic is enabled in the existing Android manifest. Review the required provider/network policy and approve a documented exception or remove the setting.",
+    "evidence": "Shield Android manifest scan."
+  }
+]
