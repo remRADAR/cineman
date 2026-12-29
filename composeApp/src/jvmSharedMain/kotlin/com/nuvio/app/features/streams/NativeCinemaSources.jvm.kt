@@ -25,7 +25,7 @@ import com.nuvio.app.features.streams.cinema.CncVerseScraper
 actual object NativeCinemaSources {
     private val http by lazy { CinemaHttp() }
 
-    /** Priority order: CNCVerse > HdHub > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone. */
+    /** Priority order for the built-in iPMAN TV Cinema providers: CNCVerse > HdHub > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone. */
     private val scrapers: List<CinemaScraper> by lazy {
         listOf(
             CncVerseScraper(http),
