@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "baa76e10c6a9f65b0793ce107eb2536b60a700b5",
+  "approval": {
+    "status": "pending-human-review",
+    "reason": "Initial screenshots are captured from deterministic fixtures on the canonical source commit. A human must review and approve this baseline before release-gate credit.",
+    "evidence": "web/playwright.shield.config.ts and web/e2e/shield-visual.spec.ts"
+  },
+  "screenshots": [
+    "live-tv-desktop.png",
+    "live-tv-mobile.png",
+    "cinema-no-key.png",
+    "live-tv-player.png"
+  ],
+  "comparison": {
+    "threshold": 0.2,
+    "maxDiffPixels": 100,
+    "baselineUpdates": "require explicit human approval; CI never updates snapshots"
+  },
+  "checksums": {
+    "live-tv-desktop.png": "f88635aab9ec2a2f68852e721dfd855aec7c2f3f429cca583cd6100119352545",
+    "live-tv-mobile.png": "7315f751e2258ff3213e221fb10b77ecaec8b1ec2b5be83670571354fa855302",
+    "cinema-no-key.png": "22b542c51ec2d43654be112109ea9a9394fb900c00ca38e8e94013efb79c4ed5",
+    "live-tv-player.png": "cdeedadef43ed62307e0650ac7c7eb0905e5cdb4b59a03da3e5bded0c75cef06"
+  }
+}

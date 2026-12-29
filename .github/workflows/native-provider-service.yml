@@ -14,6 +14,7 @@ on:
       - "gradle/wrapper/**"
   push:
     branches:
+      - main
       - feat/ipman-tv-native-provider-service
     paths:
       - ".github/workflows/native-provider-service.yml"
@@ -35,6 +36,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Test Worker API contract
+        run: node --experimental-default-type=module --test provider-engine/worker.test.mjs
       - name: Install Linux player bridge build dependencies
         run: |
           sudo apt-get update

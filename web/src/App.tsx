@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { CinemaOs } from './components/CinemaOs'
 import { CinemaSignalMark, CinemaSignalPreloader } from './components/CinemaSignal'
 import { Player } from './components/Player'
 import { PlaybackBar } from './components/PlaybackBar'
 import { PlaylistImport } from './components/PlaylistImport'
+import { LiveTvHero } from './components/LiveTvHero'
 import { loadCatalogue } from './lib/catalogue'
+import { loadFavorites, loadHistory, recordHistoryId, toggleFavoriteId } from './lib/channelState'
 import { loadPlaylists, savePlaylists, type ImportedPlaylist } from './lib/playlists'
 import { createHttpStreamValidator, StreamRouter } from './lib/streamRouter'
 import { PlaybackRecoveryController, type PlaybackErrorInput } from './lib/playbackRecovery'
@@ -27,6 +29,9 @@ export default function App() {
   const [playing, setPlaying] = useState<{ channel: LiveTvChannel; route: RouteResult } | null>(null)
   const [status, setStatus] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  const [favorites, setFavorites] = useState<string[]>(loadFavorites)
+  const [history, setHistory] = useState<string[]>(loadHistory)
+  const [detailChannel, setDetailChannel] = useState<LiveTvChannel | null>(null)
 
   const liveVideoRef = useRef<HTMLVideoElement>(null)
   const guard = useRef(new ZapSessionGuard())
@@ -54,6 +59,9 @@ export default function App() {
   const allChannels = useMemo(() => [...importedChannels, ...channels], [importedChannels, channels])
 
   const groups = useMemo(() => ['All', ...Array.from(new Set(allChannels.map((c) => c.group))).sort()], [allChannels])
+  const favoriteChannels = useMemo(() => allChannels.filter((channel) => favorites.includes(channel.id)), [allChannels, favorites])
+  const recentChannels = useMemo(() => history.map((id) => allChannels.find((channel) => channel.id === id)).filter((channel): channel is LiveTvChannel => Boolean(channel)), [allChannels, history])
+  const featuredChannels = useMemo(() => allChannels.filter((channel) => channel.featured && (channel.backdropUrl || channel.logoUrl)).slice(0, 6), [allChannels])
   const visible = useMemo(
     () =>
       allChannels.filter(
@@ -83,6 +91,20 @@ export default function App() {
     })
   }, [])
 
+  const toggleFavorite = useCallback((id: string) => {
+    setFavorites(toggleFavoriteId(id))
+  }, [])
+
+  const onChannelListKeyDown = useCallback((event: ReactKeyboardEvent<HTMLUListElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button.channel'))
+    if (buttons.length === 0) return
+    event.preventDefault()
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : event.key === 'ArrowDown' ? Math.min(buttons.length - 1, current + 1) : Math.max(0, current - 1)
+    buttons[next]?.focus()
+  }, [])
+
   const selectChannel = useCallback(
     async (channel: LiveTvChannel) => {
       const token = guard.current.begin(channel.id)
@@ -110,6 +132,7 @@ export default function App() {
       }
       telemetry.current.markResolution(route.resolutionMs)
       if (!guard.current.commit(token)) return
+      setHistory(recordHistoryId(channel.id))
       setPlaying({ channel, route })
       setStatus('')
     },
@@ -155,6 +178,26 @@ export default function App() {
     [playing],
   )
 
+  const renderChannel = (channel: LiveTvChannel, testId = 'channel-item') => (
+    <li key={channel.id}>
+      <button
+        className={playing?.channel.id === channel.id ? 'channel active' : 'channel'}
+        data-testid={testId}
+        onClick={() => void selectChannel(channel)}
+        aria-label={`Play ${channel.name}`}
+      >
+        <span className="channel-logo">
+          {channel.logoUrl ? <img src={channel.logoUrl} alt="" loading="lazy" /> : <span className="channel-logo-fallback">{channel.name.slice(0, 1).toUpperCase()}</span>}
+        </span>
+        <span className="channel-meta">
+          <span className="channel-name">{channel.name}</span>
+          <small>{channel.quality || channel.group}</small>
+        </span>
+      </button>
+      <button className="channel-details-button" onClick={() => setDetailChannel(channel)} aria-label={`Details for ${channel.name}`}>Details</button>
+    </li>
+  )
+
   return (
     <div className={`app ${tab === 'livetv' ? 'app--livetv' : ''}`}>
       <CinemaSignalPreloader />
@@ -179,6 +222,8 @@ export default function App() {
       </header>
 
       {tab === 'cinema' && <CinemaOs />}
+
+      {tab === 'livetv' && !playing && <LiveTvHero channels={featuredChannels} onPlay={(channel) => void selectChannel(channel)} onDetails={setDetailChannel} />}
 
       {tab === 'livetv' && (
         <main className="livetv">
@@ -213,6 +258,26 @@ export default function App() {
           </div>
 
           <aside className="sidebar">
+            {(favoriteChannels.length > 0 || recentChannels.length > 0) && (
+              <div className="channel-collections">
+                {favoriteChannels.length > 0 && (
+                  <section>
+                    <h3>My favorites</h3>
+                    <ul className="channels channels--compact" data-testid="favorite-channel-list">
+                      {favoriteChannels.map((channel) => renderChannel(channel, 'favorite-channel-item'))}
+                    </ul>
+                  </section>
+                )}
+                {recentChannels.length > 0 && (
+                  <section>
+                    <h3>Continue watching</h3>
+                    <ul className="channels channels--compact" data-testid="recent-channel-list">
+                      {recentChannels.map((channel) => renderChannel(channel, 'recent-channel-item'))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            )}
             <div className="catalogue-status" data-testid="catalogue-status">
               {catalogueLoading
                 ? 'Loading channel catalogue…'
@@ -250,29 +315,8 @@ export default function App() {
                 ))}
               </select>
             </div>
-            <ul className="channels" data-testid="channel-list">
-              {visible.slice(0, visibleLimit).map((c) => (
-                <li key={c.id}>
-                  <button
-                    className={playing?.channel.id === c.id ? 'channel active' : 'channel'}
-                    data-testid="channel-item"
-                    onClick={() => selectChannel(c)}
-                    aria-label={`Play ${c.name}`}
-                  >
-                    <span className="channel-logo">
-                      {c.logoUrl ? (
-                        <img src={c.logoUrl} alt="" loading="lazy" />
-                      ) : (
-                        <span className="channel-logo-fallback">{c.name.slice(0, 1).toUpperCase()}</span>
-                      )}
-                    </span>
-                    <span className="channel-meta">
-                      <span className="channel-name">{c.name}</span>
-                      <small>{c.quality || c.group}</small>
-                    </span>
-                  </button>
-                </li>
-              ))}
+            <ul className="channels" data-testid="channel-list" onKeyDown={onChannelListKeyDown}>
+              {visible.slice(0, visibleLimit).map((channel) => renderChannel(channel))}
             </ul>
             {visible.length > visibleLimit && (
               <button
@@ -284,6 +328,22 @@ export default function App() {
             )}
           </aside>
         </main>
+      )}
+
+      {detailChannel && (
+        <div className="detail-overlay" onClick={() => setDetailChannel(null)}>
+          <div className="detail live-tv-detail" role="dialog" aria-modal="true" aria-label={`${detailChannel.name} details`} onClick={(event) => event.stopPropagation()}>
+            {(detailChannel.backdropUrl || detailChannel.logoUrl) && <img className="detail-backdrop" src={detailChannel.backdropUrl || detailChannel.logoUrl || undefined} alt="" />}
+            <h2>{detailChannel.name}</h2>
+            <p className="muted">{[detailChannel.group, detailChannel.country, detailChannel.language, detailChannel.quality].filter(Boolean).join(' · ')}</p>
+            {detailChannel.description && <p>{detailChannel.description}</p>}
+            <div className="live-tv-detail__actions">
+              <button onClick={() => { setDetailChannel(null); void selectChannel(detailChannel) }}>Play channel</button>
+              <button onClick={() => toggleFavorite(detailChannel.id)}>{favorites.includes(detailChannel.id) ? 'Remove favorite' : 'Add favorite'}</button>
+              <button onClick={() => setDetailChannel(null)}>Close</button>
+            </div>
+          </div>
+        </div>
       )}
 
       <footer className="site-footer" data-testid="site-footer">

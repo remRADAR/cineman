@@ -7,31 +7,45 @@ Implements ADR-0001 (`docs/adr/0001-web-platform-strategy.md`).
 ```bash
 cd web
 npm install
-npm run dev        # local dev server
+npm run dev        # local development server
 npm run typecheck  # tsc -b --noEmit
-npm test           # vitest (M3U conformance vectors + router/zap/telemetry)
+npm test           # Vitest unit and fixture suites
 npm run build      # production bundle in web/dist
+npm run e2e        # Live TV and playlist browser smoke tests
+npm run e2e:cinema # mocked Cinema discovery/playback browser tests
+npx playwright test --config playwright.shield.config.ts
 ```
+
+The Cinema browser suite uses an isolated Vite port and dummy build-time values. It mocks TMDB and provider responses; it does not use production credentials or external streams.
 
 ## Cinema provider resolution
 
-- `CinemaPlayback.tsx` supports explicitly connected Stremio-compatible stream providers.
-- Set `VITE_PROVIDER_API_URL` to the iPMAN TV Cloudflare Provider Engine URL to resolve manifests and stream metadata server-side; leave it unset to use the legacy browser-direct flow.
-- The Worker returns stream URLs only. Video bytes remain served by the provider.
-- See `../provider-engine/README.md` for API, deployment, and security boundaries.
+- `CinemaPlayback.tsx` automatically queries the configured provider engine when a title, season, or episode changes.
+- Set `VITE_PROVIDER_API_URL` to the iPMAN TV Cloudflare Provider Engine URL. The Worker maps `/v1/native/streams` to the authenticated JVM `/v1/streams` contract and preserves provider metadata.
+- Connected Stremio-compatible add-ons remain available through **Manage streaming providers**. Add-ons must be explicitly authorized by the operator and return browser-playable HTTP(S) URLs.
+- Provider results are ranked by browser compatibility, provider order, and quality. Playback errors try the next untried source with a bounded fallback budget.
+- The player supports resume progress, subtitles, request headers through HLS.js, skip-intro hints, seeking, playback speed, fullscreen, and keyboard controls.
+- ClearKey/DRM metadata and sources marked `notWebReady` are reported as browser-unsupported instead of being silently played or bypassed.
+- The Worker resolves metadata only; media bytes remain served by the authorized provider. Provider credentials stay server-side.
+
+See `../provider-engine/README.md` for the API and security boundaries.
 
 ## What exists
 
 - `src/lib/m3u.ts` — TypeScript port of `M3uPlaylistParser.kt`; the Kotlin test vectors are the conformance suite.
-- `src/lib/streamRouter.ts` — browser port of `StreamRouter` (health-ordered sources, bounded retries with backoff, 5 min route cache, playback-outcome invalidation).
+- `src/lib/streamRouter.ts` — browser port of `StreamRouter` (health-ordered sources, bounded retries with backoff, route cache, playback-outcome invalidation).
 - `src/lib/zapGuard.ts` — port of `ZapSessionGuard` (generation tokens + AbortController).
 - `src/lib/telemetry.ts` — port of `PlaybackTelemetry` (TTFF, zap, rebuffer ratio, cold/warm split, p50/p95).
 - `src/lib/catalogue.ts` — snapshot contract from `LiveTvRepository.kt` (6 h cache).
+- `src/lib/playbackRecovery.ts` — failure classification and bounded source recovery, with deterministic fixtures under `shield/playback/fixtures/`.
 - `src/components/Player.tsx` — native `<video>` HLS where supported, HLS.js otherwise; muted autoplay attempt.
-- `public/manifest.webmanifest`, `public/sw.js` — PWA shell (offline shell only, never caches video).
+- `src/components/CinemaOs.tsx` and `src/lib/tmdb.ts` — TMDB catalogue, search, details, seasons, and episodes.
+- `src/components/CinemaPlayback.tsx` — automatic provider discovery, source selection, fallback, subtitles, and resume progress.
+- `src/lib/channelState.ts` — persistent Live TV favourites and bounded recent-channel history.
+- `public/manifest.webmanifest`, `public/sw.js` — PWA shell. The service worker caches only successful static assets; API, provider, playlist, subtitle, and media requests remain network-only.
 
-## Not yet implemented
+## Browser limitations
 
-- CinemaOS catalogue (TMDB) and Supabase auth (PKCE) — ADR-0001 steps 5–6.
-- Playwright browser smoke tests and TTFF measurement — step 7.
-- Playlist import UI (M3U file/URL) — parser exists, UI does not.
+- Browser playback cannot use every native provider format, DRM system, or custom request-header mechanism. Unsupported sources are identified in the UI.
+- External provider availability is not guaranteed. Deterministic fixtures are separate from report-only external source probes.
+- Android TV native playback, D-pad behavior, installation, and emulator instrumentation are validated by the repository's Android workflows, not by this web suite.

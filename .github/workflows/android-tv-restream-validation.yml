@@ -229,4 +229,11 @@ jobs:
           node-version: "22"
 
       - name: Probe source manifests and first media segments
-        run: node scripts/verify-ipman-streams.mjs
+        run: node scripts/verify-ipman-streams.mjs --output shield/reports/external-probes.json
+      - name: Upload external provider probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shield-external-probes
+          path: shield/reports/external-probes.json
+          if-no-files-found: ignore

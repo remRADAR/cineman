@@ -1,0 +1,58 @@
+name: CINEMAN Shield
+
+on:
+  pull_request:
+    paths:
+      - "shield/**"
+      - "web/**"
+      - "provider-engine/**"
+      - "scripts/verify-ipman-streams.mjs"
+      - "androidApp/src/main/AndroidManifest.xml"
+      - "composeApp/src/**"
+      - ".github/workflows/**"
+  push:
+    branches: [main]
+    paths:
+      - "shield/**"
+      - "web/**"
+      - "provider-engine/**"
+      - "scripts/verify-ipman-streams.mjs"
+      - "androidApp/src/main/AndroidManifest.xml"
+      - "composeApp/src/**"
+      - ".github/workflows/**"
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: cineman-shield-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  static-guards:
+    name: Shield static guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run Shield unit tests
+        run: node --test shield/tests/*.test.mjs
+      - name: Test Worker API contract
+        run: node --experimental-default-type=module --test provider-engine/worker.test.mjs
+      - name: Run asset, route, visual, security and dependency guards
+        run: node shield/lib/orchestrator.mjs
+      - name: Upload Shield reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shield-reports
+          path: shield/reports
+          if-no-files-found: ignore
+          retention-days: 14

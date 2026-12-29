@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "baa76e10c6a9f65b0793ce107eb2536b60a700b5",
+  "routes": [
+    { "id": "native-tabs", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt", "symbol": "data object TabsRoute" },
+    { "id": "native-live-tv", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt", "symbol": "data object LiveTvRoute" },
+    { "id": "native-cinema-detail", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt", "symbol": "data class DetailRoute" },
+    { "id": "native-cinema-stream", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt", "symbol": "data class StreamRoute" },
+    { "id": "native-cinema-player", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt", "symbol": "data class PlayerRoute" },
+    { "id": "native-settings", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/navigation/Routes.kt", "symbol": "sealed interface SettingsDestinationRoute" },
+    { "id": "native-live-tv-screen", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt", "symbol": "entry<LiveTvRoute>" },
+    { "id": "native-player-screen", "source": "composeApp/src/commonMain/kotlin/com/nuvio/app/MainAppContent.kt", "symbol": "entry<PlayerRoute>" }
+  ],
+  "web": [
+    { "id": "web-cinema-tab", "source": "web/src/App.tsx", "marker": "data-testid=\"tab-cinema\"" },
+    { "id": "web-live-tv-tab", "source": "web/src/App.tsx", "marker": "data-testid=\"tab-livetv\"" },
+    { "id": "web-channel-grid", "source": "web/src/App.tsx", "marker": "data-testid=\"channel-list\"" },
+    { "id": "web-cinema-screen", "source": "web/src/components/CinemaOs.tsx", "marker": "data-testid=\"cinemaos\"" },
+    { "id": "web-cinema-detail", "source": "web/src/components/CinemaOs.tsx", "marker": "data-testid=\"cinema-detail\"" },
+    { "id": "web-playback-handoff", "source": "web/src/components/CinemaPlayback.tsx", "marker": "data-testid=\"cinema-playback\"" }
+  ],
+  "androidDeepLinkSchemes": ["cinemaos", "nuvio", "stremio", "https"],
+  "webUrlRouter": {
+    "status": "not_on_main",
+    "reference": "https://github.com/remRADAR/cineman/pull/16"
+  }
+}

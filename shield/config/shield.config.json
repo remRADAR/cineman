@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "CINEMAN SHIELD",
+  "protectedAssetDirectories": [
+    "assets",
+    "web/public/branding",
+    "web/public/icons",
+    "composeApp/src/commonMain/composeResources/drawable",
+    "composeApp/src/androidMain/res/drawable",
+    "composeApp/src/androidMain/res/mipmap-anydpi-v26",
+    "androidApp/src/main/res/drawable",
+    "androidApp/src/main/res/mipmap-anydpi-v26"
+  ],
+  "assetBaseline": "shield/assets/baseline/assets.json",
+  "routeContract": "shield/routes/route-contract.json",
+  "visualBaseline": "shield/visual/baseline/manifest.json",
+  "exceptions": "shield/config/exceptions.json",
+  "screenshot": {
+    "threshold": 0.2,
+    "maxDiffPixels": 100,
+    "baselineUpdateRequiresApproval": true
+  },
+  "requiredGates": [
+    "assets",
+    "routes",
+    "security",
+    "web",
+    "android",
+    "playback",
+    "provider"
+  ],
+  "externalProbes": {
+    "requiredForRelease": false,
+    "failureClassification": "external_provider_failure"
+  },
+  "releaseGate": {
+    "criticalBlocks": true,
+    "highBlocksUnlessApprovedException": true,
+    "blockedOrInconclusiveIsReady": false
+  }
+}

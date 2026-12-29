@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "system": "CINEMAN SHIELD",
+  "generatedAt": "2026-12-29T02:22:38.555Z",
+  "status": "not_ready",
+  "releaseGate": {
+    "ready": false,
+    "status": "not_ready",
+    "blockingFindings": [
+      "SECRET_ASSIGNED-SECRET",
+      "ANDROID_CLEARTEXT_ENABLED"
+    ],
+    "incompleteChecks": [
+      {
+        "id": "asset-baseline-approval",
+        "status": "blocked"
+      },
+      {
+        "id": "web-url-router",
+        "status": "inconclusive"
+      },
+      {
+        "id": "visual-baseline-approval",
+        "status": "blocked"
+      },
+      {
+        "id": "security-static",
+        "status": "failed"
+      },
+      {
+        "id": "playback",
+        "status": "not_run"
+      },
+      {
+        "id": "android",
+        "status": "not_run"
+      },
+      {
+        "id": "web",
+        "status": "not_run"
+      },
+      {
+        "id": "provider",
+        "status": "not_run"
+      }
+    ]
+  },
+  "summary": {
+    "checks": {
+      "passed": 4,
+      "failed": 1,
+      "blocked": 2,
+      "inconclusive": 1,
+      "notRun": 4
+    },
+    "findings": {
+      "CRITICAL": 0,
+      "HIGH": 2,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "INFORMATIONAL": 0
+    }
+  },
+  "modules": [
+    {
+      "id": "assets",
+      "status": "passed",
+      "assetCount": 121
+    },
+    {
+      "id": "routes",
+      "status": "passed",
+      "routeCount": 8
+    },
+    {
+      "id": "visual",
+      "status": "passed"
+    },
+    {
+      "id": "security",
+      "status": "failed",
+      "findings": 2
+    },
+    {
+      "id": "sbom",
+      "status": "passed",
+      "components": 41
+    },
+    {
+      "id": "dependency-vulnerabilities",
+      "status": "passed"
+    },
+    {
+      "id": "playback",
+      "status": "not_run"
+    },
+    {
+      "id": "android",
+      "status": "not_run"
+    },
+    {
+      "id": "web",
+      "status": "not_run"
+    },
+    {
+      "id": "provider",
+      "status": "not_run"
+    }
+  ],
+  "checks": [
+    {
+      "missing": [],
+      "modified": [],
+      "unexpected": [],
+      "assetCount": 121,
+      "id": "asset-integrity",
+      "status": "passed"
+    },
+    {
+      "approvalStatus": "pending-human-review",
+      "reason": "Human approval is required before this asset baseline can satisfy the release gate.",
+      "id": "asset-baseline-approval",
+      "status": "blocked"
+    },
+    {
+      "routeCount": 8,
+      "webCount": 6,
+      "deepLinkSchemes": [
+        "cinemaos",
+        "nuvio",
+        "stremio",
+        "https"
+      ],
+      "id": "route-contracts",
+      "status": "passed"
+    },
+    {
+      "reason": "URL deep links are not implemented on current main; open PR #16 must not be treated as merged behavior.",
+      "reference": "https://github.com/remRADAR/cineman/pull/16",
+      "id": "web-url-router",
+      "status": "inconclusive"
+    },
+    {
+      "missing": [],
+      "modified": [],
+      "id": "visual-assets",
+      "status": "passed"
+    },
+    {
+      "approvalStatus": "pending-human-review",
+      "id": "visual-baseline-approval",
+      "status": "blocked"
+    },
+    {
+      "critical": 0,
+      "high": 2,
+      "id": "security-static",
+      "status": "failed"
+    },
+    {
+      "vulnerabilities": 0,
+      "blocking": 0,
+      "id": "dependency-vulnerabilities",
+      "status": "passed"
+    },
+    {
+      "reason": "Run the corresponding workflow or supply its result to the release gate.",
+      "id": "playback",
+      "status": "not_run"
+    },
+    {
+      "reason": "Run the corresponding workflow or supply its result to the release gate.",
+      "id": "android",
+      "status": "not_run"
+    },
+    {
+      "reason": "Run the corresponding workflow or supply its result to the release gate.",
+      "id": "web",
+      "status": "not_run"
+    },
+    {
+      "reason": "Run the corresponding workflow or supply its result to the release gate.",
+      "id": "provider",
+      "status": "not_run"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "HIGH",
+      "module": "security",
+      "code": "SECRET_ASSIGNED-SECRET",
+      "message": "Potential secret material detected by rule assigned-secret.",
+      "file": "composeApp/src/jvmSharedMain/kotlin/com/nuvio/app/features/cinemaos/JvmCinemaOsAccountService.kt",
+      "line": 40
+    },
+    {
+      "severity": "HIGH",
+      "module": "security",
+      "code": "ANDROID_CLEARTEXT_ENABLED",
+      "message": "Android cleartext traffic is enabled; review the network security policy and remove it unless a documented exception is approved.",
+      "file": "androidApp/src/main/AndroidManifest.xml"
+    }
+  ],
+  "baselines": {
+    "assets": {
+      "status": "pending-human-review",
+      "sourceCommit": "baa76e10c6a9f65b0793ce107eb2536b60a700b5"
+    },
+    "routes": {
+      "status": "derived-from-source",
+      "sourceCommit": "baa76e10c6a9f65b0793ce107eb2536b60a700b5"
+    },
+    "visual": {
+      "status": "pending-human-review",
+      "sourceCommit": "baa76e10c6a9f65b0793ce107eb2536b60a700b5"
+    }
+  },
+  "exceptions": [
+    {
+      "findingCode": "SECRET_ASSIGNED-SECRET",
+      "file": "composeApp/src/jvmSharedMain/kotlin/com/nuvio/app/features/cinemaos/JvmCinemaOsAccountService.kt",
+      "status": "pending-human-review",
+      "reason": "The hardcoded Firebase web client identifier requires owner review. Confirm whether it is a public client identifier or rotate and externalize it before approval.",
+      "evidence": "Shield static secret scan; no secret value is stored in this exception record."
+    },
+    {
+      "findingCode": "ANDROID_CLEARTEXT_ENABLED",
+      "file": "androidApp/src/main/AndroidManifest.xml",
+      "status": "pending-human-review",
+      "reason": "Cleartext traffic is enabled in the existing Android manifest. Review the required provider/network policy and approve a documented exception or remove the setting.",
+      "evidence": "Shield Android manifest scan."
+    }
+  ]
+}

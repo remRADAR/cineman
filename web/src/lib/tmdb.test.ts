@@ -33,6 +33,16 @@ describe('tmdb client', () => {
     expect(d.tagline).toBe('Long live the fighters.')
   })
 
+  it('maps season and episode metadata for series navigation', () => {
+    const detail = mapTmdbDetail({
+      id: 2,
+      name: 'Severance',
+      number_of_seasons: 1,
+      seasons: [{ id: 10, name: 'Season 1', season_number: 1, episode_count: 2, poster_path: '/season.jpg' }],
+    }, 'tv')
+    expect(detail.seasonSummaries).toEqual([{ id: 10, name: 'Season 1', seasonNumber: 1, episodeCount: 2, posterPath: '/season.jpg' }])
+  })
+
   it('builds image URLs', () => {
     expect(posterUrl('/p.jpg')).toBe('https://image.tmdb.org/t/p/w500/p.jpg')
     expect(backdropUrl('/b.jpg')).toBe('https://image.tmdb.org/t/p/w1280/b.jpg')

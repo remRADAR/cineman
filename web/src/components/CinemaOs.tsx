@@ -3,6 +3,7 @@ import { CinemaPlayback } from './CinemaPlayback'
 import {
   backdropUrl,
   fetchDetail,
+  fetchSeasonDetails,
   loadCinemaRows,
   posterUrl,
   searchTmdb,
@@ -11,6 +12,7 @@ import {
   type TmdbDetail,
   type TmdbItem,
   type TmdbRow,
+  type TmdbSeasonDetail,
 } from '../lib/tmdb'
 
 /** Cinema tab: TMDB trending/popular rows, search and a detail view. */
@@ -23,6 +25,9 @@ export function CinemaOs() {
   const [results, setResults] = useState<TmdbItem[] | null>(null)
   const [detail, setDetail] = useState<TmdbDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [seasonDetails, setSeasonDetails] = useState<TmdbSeasonDetail | null>(null)
+  const [selectedSeason, setSelectedSeason] = useState(1)
+  const [selectedEpisode, setSelectedEpisode] = useState(1)
   const searchSeq = useRef(0)
   const [heroIndex, setHeroIndex] = useState(0)
   const [heroPaused, setHeroPaused] = useState(false)
@@ -64,6 +69,9 @@ export function CinemaOs() {
       setError(null)
       try {
         setDetail(await fetchDetail(apiKey, item.mediaType, item.id))
+        setSelectedSeason(1)
+        setSelectedEpisode(1)
+        setSeasonDetails(null)
       } catch (e) {
         setError(e instanceof TmdbError ? e.message : 'Could not load details.')
       } finally {
@@ -72,6 +80,21 @@ export function CinemaOs() {
     },
     [apiKey],
   )
+
+  useEffect(() => {
+    if (!apiKey || detail?.mediaType !== 'tv') {
+      setSeasonDetails(null)
+      return
+    }
+    const controller = new AbortController()
+    setSeasonDetails(null)
+    fetchSeasonDetails(apiKey, detail.id, selectedSeason, controller.signal)
+      .then(setSeasonDetails)
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e instanceof TmdbError ? e.message : 'Could not load episodes.')
+      })
+    return () => controller.abort()
+  }, [apiKey, detail?.id, detail?.mediaType, selectedSeason])
 
   const heroItems = rows.find((row) => row.key === 'trending')?.items.filter((item) => Boolean(item.backdropPath)) ?? []
   const activeHero = heroItems.length > 0 ? heroItems[heroIndex % heroItems.length] : null
@@ -228,7 +251,15 @@ export function CinemaOs() {
                 {detail.tagline && <p className="tagline">{detail.tagline}</p>}
                 {detail.genres.length > 0 && <p className="genres">{detail.genres.join(' · ')}</p>}
                 <p>{detail.overview || 'No overview available.'}</p>
-                <CinemaPlayback detail={detail} />
+                <CinemaPlayback
+                  detail={detail}
+                  season={selectedSeason}
+                  episode={selectedEpisode}
+                  seasonOptions={detail.seasonSummaries}
+                  episodes={seasonDetails?.episodes ?? []}
+                  onSeasonChange={setSelectedSeason}
+                  onEpisodeChange={setSelectedEpisode}
+                />
                 <button className="import-button" onClick={() => setDetail(null)}>
                   Close
                 </button>

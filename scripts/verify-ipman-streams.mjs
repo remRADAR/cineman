@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { writeFileSync } from 'node:fs'
+
 /**
  * Smoke-test a small sample of iPMan's published live stream source URLs.
  * Never prints stream URLs because providers may use signed or credential-bearing links.
@@ -123,8 +125,37 @@ async function probeChannel(channel) {
   }
 }
 
-const response = await request(SNAPSHOT_URL);
-if (!response.ok) throw new Error(`iPMan source snapshot HTTP ${response.status}`);
+const strict = process.argv.includes("--strict");
+const outputIndex = process.argv.indexOf("--output");
+const output = outputIndex >= 0 ? process.argv[outputIndex + 1] : null;
+
+function writeReport(results, error = null) {
+  if (!output) return;
+  writeFileSync(output, `${JSON.stringify({
+    generatedAt: new Date().toISOString(),
+    strict,
+    error: error?.message ?? null,
+    passed: results.filter((result) => result.ok).length,
+    total: results.length,
+    results,
+  }, null, 2)}\n`);
+}
+
+let response;
+try {
+  response = await request(SNAPSHOT_URL);
+} catch (error) {
+  if (strict) throw error;
+  console.log(`FAIL | source snapshot | ${error?.message ?? "request failed"}`);
+  writeReport([], error);
+  process.exit(0);
+}
+if (!response.ok) {
+  if (strict) throw new Error(`iPMan source snapshot HTTP ${response.status}`);
+  console.log(`FAIL | source snapshot | HTTP ${response.status}`);
+  writeReport([], new Error(`snapshot HTTP ${response.status}`));
+  process.exit(0);
+}
 const snapshot = await response.json();
 const channels = Array.isArray(snapshot.channels) ? snapshot.channels : [];
 const verifiedIds = new Set(snapshot.verifiedLiveChannelIds || []);
@@ -132,7 +163,12 @@ const candidates = channels.filter((channel) => verifiedIds.has(channel.id) && /
 const sample = (candidates.length ? candidates : channels.filter((channel) => /^https?:\/\//i.test(channel.url)))
   .slice(0, SAMPLE_SIZE);
 
-if (!sample.length) throw new Error("The iPMan source snapshot contained no HTTP stream candidates.");
+if (!sample.length) {
+  if (strict) throw new Error("The iPMan source snapshot contained no HTTP stream candidates.");
+  console.log("FAIL | source snapshot | no HTTP stream candidates");
+  writeReport([], new Error("no HTTP stream candidates"));
+  process.exit(0);
+}
 
 const results = await Promise.all(sample.map(async (channel) => ({
   name: channel.name || "Unnamed channel",
@@ -143,7 +179,6 @@ for (const result of results) {
   console.log(`${result.ok ? "PASS" : "FAIL"} | ${result.name} | ${result.reason}`);
 }
 const passed = results.filter((result) => result.ok).length;
-console.log(`iPMan restream smoke test: ${passed}/${results.length} reachable source streams.`);
-if (passed === 0) {
-  throw new Error("No sampled iPMan source streams could be reached from this runner.");
-}
+console.log(`iPMan restream smoke test: ${passed}/${results.length} reachable source streams.${strict ? "" : " Report only; external failures do not fail the build."}`);
+writeReport(results);
+if (strict && passed !== results.length) process.exitCode = 1;

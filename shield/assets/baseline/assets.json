@@ -1,0 +1,616 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "baa76e10c6a9f65b0793ce107eb2536b60a700b5",
+  "approval": {
+    "status": "pending-human-review",
+    "reason": "Initial inventory captured from the canonical source commit. Review this PR before approving any baseline update.",
+    "evidence": "Generated from baa76e10c6a9f65b0793ce107eb2536b60a700b5; no automatic approval is granted."
+  },
+  "assets": [
+    {
+      "path": "assets/ratings/icons/rating_audience_score.svg",
+      "sha256": "40c61ac36758df6d915a1ee13bbbfb29b26f7b5bdf575623507c711ef8a8bb74",
+      "bytes": 5289
+    },
+    {
+      "path": "assets/ratings/icons/rating_audience_stale.svg",
+      "sha256": "a1fc01060079d9a7c75032c290cf033227d94b71aef3464d3381d115c14d127a",
+      "bytes": 6647
+    },
+    {
+      "path": "assets/ratings/icons/rating_audience_verified_hot.svg",
+      "sha256": "3a8a1f519e9ddacd8ce953c028f3bcb169d35d01a11e0557e7c900165ca1a154",
+      "bytes": 17721
+    },
+    {
+      "path": "assets/ratings/icons/rating_rotten_tomatoes_certified.svg",
+      "sha256": "bbd5581021f09a7437e01f6a4cfad9a6b55e56b502f0f190f8ba8a4ef4b54950",
+      "bytes": 62090
+    },
+    {
+      "path": "assets/ratings/icons/rating_rotten_tomatoes_rotten.svg",
+      "sha256": "9c476318b793f9fcf7a65c43edd41ef036a21d074d695f4007e871a9a2994085",
+      "bytes": 2855
+    },
+    {
+      "path": "assets/ratings/icons/rating_rotten_tomatoes.svg",
+      "sha256": "851c543e084f93015ea7377201c8684f37ae8682d531bb9473eb9a0307131ce0",
+      "bytes": 2558
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_launcher_background.xml",
+      "sha256": "8bbfb2b06f73da00618068979faaccfdea6639c62b08c204fe066008e1b19d1f",
+      "bytes": 5605
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_notification_small.xml",
+      "sha256": "cbf8d816104f99f289fae5da85f1451ed4b2396ea70c96a9be93079267308d70",
+      "bytes": 1078
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_aspect_ratio.xml",
+      "sha256": "242fadffa56db6c75c0838aab4f73302768acedafb417ee50ab2e1d8020e52f6",
+      "bytes": 1484
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_audio_filled.xml",
+      "sha256": "af86f143850968465757e1ae278d2653628d4daa026a2686540f0498e45d6a36",
+      "bytes": 1395
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_episodes.xml",
+      "sha256": "d2b05946d28d13c52bc9e0a950d051dd4b6125eab10976ff5886a963ab686e97",
+      "bytes": 829
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_pause.xml",
+      "sha256": "28c585e285358a298a7340ff56a7a5fadd55f971716ba724278fabf40cc85bc3",
+      "bytes": 919
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_play.xml",
+      "sha256": "d8015d069518fb54e506809e212127e4d520d50001f26a6354c2cf4fb994e6d3",
+      "bytes": 493
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_source.xml",
+      "sha256": "48c0e278c9cfba10f8a205745177c6722ac193edb3d044eb9e41701437b58365",
+      "bytes": 694
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ic_player_subtitles.xml",
+      "sha256": "8435b6730ba445481bb95301000c8412778685a78fee7aa941fb91e806a922f2",
+      "bytes": 1066
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ipman_icon.xml",
+      "sha256": "e0f657c00ed8ac5b4b89eab1041fe4d31f1e4c5eec3f3ff141d913e358d7f0b2",
+      "bytes": 3441
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/ipman_wordmark.xml",
+      "sha256": "a78c2339578d47f9aa226bcca44affd4af983cdc588f3b530ddda860ccd8306a",
+      "bytes": 7430
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/leanback_banner.xml",
+      "sha256": "5b7cb0832331b945631f78a4d2ae7ae36df20a5f4e52d0860b3da17e485de23e",
+      "bytes": 337
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/library_add_plus.xml",
+      "sha256": "7c105f2f1b3978141819ffd5e2b1a4392875bb87c5662413c2c9f03e9a863b18",
+      "bytes": 475
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/mdblist_logo.xml",
+      "sha256": "f28d61a0c72f9f84daf490591bee62c27d11738693554ba60258a53f715a5641",
+      "bytes": 5991
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/simkl_logo_glyph.xml",
+      "sha256": "8024193ee2fcf80b08daa4c39b61be3625e53be3599fcd33cff845b9aae91ff2",
+      "bytes": 2594
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/simkl_logo_wordmark.xml",
+      "sha256": "8ee3a02cb2e7ac7bf3dce09933ff7da78351a6da6c199cb5ee98155cf741ca16",
+      "bytes": 2363
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/trakt_logo_wordmark.xml",
+      "sha256": "4ff864294889d6ef2cdee7582c45e35acb2b2bcd40da597b19bc657772089401",
+      "bytes": 2998
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/trakt_tv_favicon.xml",
+      "sha256": "955a8139c03a63ff55bb673a0a3e81675eb405c3654165d3ddf14545cffd5794",
+      "bytes": 1174
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/widget_bg.xml",
+      "sha256": "d701e7904191ae6a25dd37fa91a3501a2116721b49943a28aaa37caeb836a41f",
+      "bytes": 226
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/widget_preview_continue_watching.xml",
+      "sha256": "bb94e292dc2e96179d790fbad84a6387b650c1a38bb1c0f97108e6764e10508a",
+      "bytes": 1381
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/widget_preview_upcoming.xml",
+      "sha256": "bb94e292dc2e96179d790fbad84a6387b650c1a38bb1c0f97108e6764e10508a",
+      "bytes": 1381
+    },
+    {
+      "path": "composeApp/src/androidMain/res/drawable/widget_row_bg.xml",
+      "sha256": "4ec4d433a27ff7b22694c0e26ea7b3c3313f52977b38c93f0d20bf600c41b163",
+      "bytes": 230
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_arctic_blue.xml",
+      "sha256": "1d006a9e169878dc6c77d03356f01d1844c1eb8be76262cd145d3afd6b5eb3cc",
+      "bytes": 346
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_copper.xml",
+      "sha256": "ba4f2cda4b263a3c59050c6c14cb32aabd666409966447b53a1d134a142bf6a8",
+      "bytes": 341
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_emerald.xml",
+      "sha256": "e44a9db013a900dbac0bc0f3c04a1804d64e4d14a477b7ada3752328464de679",
+      "bytes": 342
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_gold.xml",
+      "sha256": "0934988bce36b4caccd4b07970067f726fcc814c2827b21ea2780554e646f902",
+      "bytes": 339
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_graphite.xml",
+      "sha256": "e7ff8879cd84ced3d356702afc77bc4ad137f62986b7cdf0aa46c7302cb3d67a",
+      "bytes": 343
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_rose_gold.xml",
+      "sha256": "139ee7bdf22245e35ae2ed1527141c198e3af7eac25bb1344107c2d0abf6cc93",
+      "bytes": 344
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha256": "5fb45593b88260ac7dc4ad9a09e8ac0c663ec44ee0c462fc0c387cd90db5066a",
+      "bytes": 314
+    },
+    {
+      "path": "composeApp/src/androidMain/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha256": "5fb45593b88260ac7dc4ad9a09e8ac0c663ec44ee0c462fc0c387cd90db5066a",
+      "bytes": 314
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_arctic_blue_transparent.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_arctic_blue.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_copper_transparent.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_copper.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_emerald_transparent.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_emerald.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_gold_transparent.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_gold.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_graphite_transparent.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_graphite.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_original_transparent.png",
+      "sha256": "e96aa0ee0fa8a4ce6fafa72dd7d3f524281db530d9d5335a5a39ebb60b3f1fa3",
+      "bytes": 93858
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_original.png",
+      "sha256": "e96aa0ee0fa8a4ce6fafa72dd7d3f524281db530d9d5335a5a39ebb60b3f1fa3",
+      "bytes": 93858
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_rose_gold_transparent.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_icon_rose_gold.png",
+      "sha256": "b02c565f190ec6996938c94e9f799b6029d44ba03afe2f49c4fde643035d6985",
+      "bytes": 17980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_arctic_blue.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_copper.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_emerald.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_gold.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_graphite.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_original.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark_rose_gold.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark.png",
+      "sha256": "a5f4794e2dab6e89bbd70edae0e039ff4aaf2f8dea01b083252718625b8a4004",
+      "bytes": 76697
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/brand_dolby_mark.xml",
+      "sha256": "06c1bf370875bbd5b812f206cd5c51b34a83451cb187a505b1d55b6b00949268",
+      "bytes": 424
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/brand_dolby_vision.xml",
+      "sha256": "291a183e62d11095c5c1340231afe0666cfb0616830c1d53f2d4e6e35457b157",
+      "bytes": 4870
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/brand_hdr10plus.xml",
+      "sha256": "2bcb6c4e5cb39630d0f2e6cc53807dea7c95e700ddc16ec6c6af69d429852cbc",
+      "bytes": 2103
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/compose-multiplatform.xml",
+      "sha256": "b236686cab2cbd8a1396bfee4d976de07a3d6ceee32f8fac631759bf70d069a4",
+      "bytes": 1493
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/dock_anime.xml",
+      "sha256": "a98463011c907dc6b0c46bea16562824251c4b511120a01863947e175094eb2a",
+      "bytes": 439
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/dock_home.xml",
+      "sha256": "9efb6a63247af6c1c1d3f2081da5bb86ba0c970da551e1b77ac53139674048fc",
+      "bytes": 289
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/dock_library.xml",
+      "sha256": "1aa2fa03e006e8595294ace07b1ed481b877c85abeb9dac05f8e71b51b284a6e",
+      "bytes": 324
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/dock_search.xml",
+      "sha256": "8edbcf2eb1d3ffbfc4232b1e73b1f27b4cafb07b22ac165be36aa99b35464793",
+      "bytes": 502
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/emby_logo.xml",
+      "sha256": "1156776eb07ce9c9428f716d8e2cc78c82e341846551224ce35bd22f74a8b54c",
+      "bytes": 1206
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_aspect_ratio.svg",
+      "sha256": "43051875005dd3bbab3ef91288c0fd7af9c73719524261ed0881566ff5adace4",
+      "bytes": 1477
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_audio_filled.svg",
+      "sha256": "42f2935b7446ab43c0fe1f62579251a88fe16d7ad65b57ecf152603942be1bc7",
+      "bytes": 1244
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_episodes.svg",
+      "sha256": "555ecc8d2cf5b3f1ec7bdf9258ffb6dd230f77bad489d3bafb357d7b2725dca7",
+      "bytes": 705
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_pause.svg",
+      "sha256": "7ccce810774f12ae506a8f2c0f2e9342eb444e62f7a9100994246e9da20efd79",
+      "bytes": 814
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_play.svg",
+      "sha256": "9e1c3e15a350fdb734c15fa721c6f4754bd436c323954155d6a312c2d96fb466",
+      "bytes": 439
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_source.svg",
+      "sha256": "60d763cd064314228ead62a7a3ebb7780da6969ea642ef2866e660f92ebfb146",
+      "bytes": 462
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ic_player_subtitles.svg",
+      "sha256": "c9ee4cb501cbd9cdd5e718429adfd8c81e0e1cf2d6a132e4f273636fef748945",
+      "bytes": 994
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/introdb_favicon.png",
+      "sha256": "86c4d5d490754c40ec416dfd69478854a767a89ba40bcbb2d36ef286216373d9",
+      "bytes": 22040
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ipman_icon.xml",
+      "sha256": "e0f657c00ed8ac5b4b89eab1041fe4d31f1e4c5eec3f3ff141d913e358d7f0b2",
+      "bytes": 3441
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/ipman_wordmark.xml",
+      "sha256": "a78c2339578d47f9aa226bcca44affd4af983cdc588f3b530ddda860ccd8306a",
+      "bytes": 7430
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/jellyfin_logo.png",
+      "sha256": "432927013b253e161bfe9ddbcee83542b90861e401a59a39083113100ecd57dc",
+      "bytes": 25199
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/library_add_plus.svg",
+      "sha256": "6152fbe0b72b64ec0b4d049b45738fe29cad17728bbdadd0c86a50a43b4167b7",
+      "bytes": 338
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/mdblist_logo.svg",
+      "sha256": "43db5d3cdd2e33a3be129a0d0f8fb30e37b622300182cfad982726e28c151b01",
+      "bytes": 5525
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/plex_logo.xml",
+      "sha256": "7c8d16f4d50f653ae5707bf389bd82ca071c020ce82f5c6fc9c55b10488c22f9",
+      "bytes": 324
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_appletv.png",
+      "sha256": "29618f13dbded75d0448a5d7738bff014a3960f3607c1ec08c91c8d1722a4680",
+      "bytes": 5426
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_crunchyroll.png",
+      "sha256": "124e6c46902011560bef79888e9eabd3b9c7021075799252f3ca0f9e2e6f57dd",
+      "bytes": 9415
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_disney.png",
+      "sha256": "a0c0af2147fda1a72f35560b589288df38e98b2f8026fec0f918abc37ea5a1d4",
+      "bytes": 48503
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_hbo.png",
+      "sha256": "fdec587dae6f7e22b9a232686e5ace457f3960d25dcfdbe3fc8f3d45ae5ddd3d",
+      "bytes": 6496
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_hulu.png",
+      "sha256": "16028469d0d024e05ffebcfd101d4313756c02a368268cef3face93f3be0f152",
+      "bytes": 2862
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_jiohotstar.png",
+      "sha256": "cd53fa29810a6e694e3e3f677b1d851bdd2f93cf63e17a4e9b03c0725ec65a72",
+      "bytes": 21333
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_netflix.png",
+      "sha256": "70fa7d32a2f5bd6238bc08ac377a648702d4cd4a268fbbe3d1f4dea3b223e902",
+      "bytes": 4126
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_paramount.png",
+      "sha256": "909f775a400d5ba6a52e0a1e28f562d1099a880ebf67134be5449af4bf2b9711",
+      "bytes": 8358
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_prime.png",
+      "sha256": "c8b629f258137b26bd2c2f1a59c22237fc7e527c56eb49fd60c1ec4b678c5dd4",
+      "bytes": 15489
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_sonyliv.png",
+      "sha256": "d312e9868559458a9ccf70311149bcc6ac502332f912cbbad57e7e260660aca7",
+      "bytes": 206639
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/provider_logo_zee5.png",
+      "sha256": "53a45286332b45ec04b19be69ad30dc185f342e54df81e976564e6dd7ae6010a",
+      "bytes": 21650
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_audience_score.png",
+      "sha256": "6b9fe55e407e1298573fb43639ef8fbdd344fa4b021cdcbdd3e17a16050a7ab7",
+      "bytes": 14569
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_audience_stale.png",
+      "sha256": "94c12513f569e0ca218fd84263df9b40d5b2f7748ee2e6fa035516cb7890c44a",
+      "bytes": 12369
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_audience_verified_hot.png",
+      "sha256": "2a5042741fc37ca7a51c214d726a46a9042ab66fe89812c426fc7c5d741883de",
+      "bytes": 28515
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_imdb.png",
+      "sha256": "f8737d9c7479513fd6b7c1dc17b306fd66c48138e0ae5a1ae723d5450417dd45",
+      "bytes": 7474
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_letterboxd.png",
+      "sha256": "8f8ae205488431d3461ab6a655bf88b72620efa9b695703c87af0645f0984db0",
+      "bytes": 24174
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_mal.png",
+      "sha256": "c9d1c073c1c56034b383c253e0aabb7db17660dcfb6cc52756dcccc1e4bf71c3",
+      "bytes": 3258
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_metacritic.png",
+      "sha256": "57de3ca127222a545cd1c6c4c23f9e51364d4fe6815aa96577567fbad824f42c",
+      "bytes": 5468
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_rotten_tomatoes_certified.png",
+      "sha256": "ddbf39be9380eeaaa5b6621b4122cd2b5b8f43b241b701ff8dd9e2a6e6e008dd",
+      "bytes": 32483
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_rotten_tomatoes_rotten.png",
+      "sha256": "66588a9d22fcf303d75d5802dde5d66a33f6ee4358644842405ca9789235f7ef",
+      "bytes": 9980
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_rotten_tomatoes.png",
+      "sha256": "b7b0dfd8ba53fd48e6743176f65ab7ab32246ca4600c81b78d1b77de867810d4",
+      "bytes": 8506
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_tmdb.png",
+      "sha256": "d2019cfb57f8f9885245e83f7f9a1d7284ed2db260aa0ae228d2b6cf6bda0195",
+      "bytes": 20630
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/rating_trakt.png",
+      "sha256": "adf4c4da41bdd81356460fd9f9f1ff43299a6637dbdbadd4246ce0565288b7ad",
+      "bytes": 11576
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/sidebar_anime.xml",
+      "sha256": "be9c194621d6cc1c5b7de4b810ec03bf86ff8d343e11e9dc582ac95c01a4c3c5",
+      "bytes": 325
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/sidebar_home.xml",
+      "sha256": "92727d2675f2aa1e3c80e172406d677d654f0558f203bde36346546e31b0afee",
+      "bytes": 2239
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/sidebar_library.xml",
+      "sha256": "bedb123230d0d5bafb7122d8e1457d8bc35263c4969e1f8d9ff416e38f1d9780",
+      "bytes": 1701
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/sidebar_search.xml",
+      "sha256": "159b7f36ac20d1c4bff4ff3351e7051f4f8db57e74c27db0d994476826f54ae3",
+      "bytes": 466
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/sidebar_settings.xml",
+      "sha256": "434be86f909ce3f6d4d7fc519f8185d460b60074f8ae5206739fd9e75b64bdbc",
+      "bytes": 2661
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/silo_logo.xml",
+      "sha256": "b16fccf67fe6367be24c47d8a74d85bbe9ea002876d7c1249cb06fd0d9447f4e",
+      "bytes": 2201
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/simkl_logo_glyph.svg",
+      "sha256": "51d52685b85f24082002a51f3280ad9e7468efd0d2ae7ae852db8ebd707b2bfc",
+      "bytes": 1938
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/simkl_logo_wordmark.svg",
+      "sha256": "5627c737a4ee0fe0f55a0bf299e23b9ab84f17042c5e8f4fad696ee7b767d76d",
+      "bytes": 2002
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/trailer_play_button.svg",
+      "sha256": "d79ed4c3c880d9fd9b7dd8aadf05d1eeb95bb9dda83c7251a3e653a43dd2670b",
+      "bytes": 1811
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/trakt_logo_wordmark.svg",
+      "sha256": "7052dd417d3a4ffb33fedb500563a2872cd6f3895fe6c1585524497b0c73d2db",
+      "bytes": 2774
+    },
+    {
+      "path": "composeApp/src/commonMain/composeResources/drawable/trakt_tv_favicon.svg",
+      "sha256": "5a7efddf459a87347842f37f1738c4b541c85de93a008365ff4af47f44b08563",
+      "bytes": 1660
+    },
+    {
+      "path": "web/public/branding/ipman-cinema-favicon.svg",
+      "sha256": "04e608380feba031e3badf4fec9a6c55889c682ec41c0caeb2491d1f9c2609e0",
+      "bytes": 691
+    },
+    {
+      "path": "web/public/branding/ipman-logo-clean.svg",
+      "sha256": "f418cc34c07eb89d368626972b53a9859554762737a80c925b519de4b36cb939",
+      "bytes": 1320933
+    },
+    {
+      "path": "web/public/branding/ipman-logo.png",
+      "sha256": "b1b1c8e649bd4ce9902cfb16fd955094371e05c3150785f66df3687612f6d48d",
+      "bytes": 990545
+    },
+    {
+      "path": "web/public/branding/ipman-tv-background.svg",
+      "sha256": "7275339407952e919e9e729494f3eeb4b8f9242c1e991478c9d200e0a24d1bdf",
+      "bytes": 1321683
+    },
+    {
+      "path": "web/public/icons/icon-192.png",
+      "sha256": "9996e5f16ee6c0e618e4b6df8e09194942deb929069354b613774966baf2ab92",
+      "bytes": 413
+    },
+    {
+      "path": "web/public/icons/icon-512.png",
+      "sha256": "23eb225f2f0f0f9897a24eca3ca7cbbc17ad78a8c5019b35810583ae5e101b07",
+      "bytes": 1496
+    }
+  ]
+}

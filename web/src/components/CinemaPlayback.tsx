@@ -1,7 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import { shouldUseHlsJs } from '../lib/playback'
-import type { TmdbDetail } from '../lib/tmdb'
+import {
+  mapNativeStreams,
+  mapResolvedStreams,
+  nativeStreamsEndpoint,
+  playableUrl,
+  providerFailureMessage,
+  rankProviderStreams,
+  type ProviderStream,
+  type ResolvedStream,
+} from '../lib/providerApi'
+import { loadCinemaProgress, saveCinemaProgress } from '../lib/cinemaProgress'
+import type { TmdbDetail, TmdbEpisode, TmdbSeasonSummary } from '../lib/tmdb'
 import { PlaybackBar } from './PlaybackBar'
 
 type AddonManifest = {
@@ -12,16 +23,18 @@ type AddonManifest = {
   idPrefixes?: string[]
 }
 
-type StreamResult = {
-  name?: string
-  title?: string
-  description?: string
-  url?: string
-  behaviorHints?: { bingeGroup?: string; notWebReady?: boolean }
-}
-
 type SavedAddon = { url: string; name: string }
-type ResolvedStream = { provider: string; name?: string; title?: string; description?: string; url: string }
+type SelectedSource = { url: string; label: string; stream: ProviderStream }
+
+type CinemaPlaybackProps = {
+  detail: TmdbDetail
+  season?: number
+  episode?: number
+  seasonOptions?: TmdbSeasonSummary[]
+  episodes?: TmdbEpisode[]
+  onSeasonChange?: (season: number) => void
+  onEpisodeChange?: (episode: number) => void
+}
 
 const STORAGE_KEY = 'ipman.cinema.addons.v1'
 const PROVIDER_API_URL = (import.meta.env.VITE_PROVIDER_API_URL ?? '').replace(/\/+$/, '')
@@ -46,14 +59,11 @@ function streamEndpoint(manifestUrl: string, mediaType: 'movie' | 'series', id: 
   const manifest = new URL(manifestUrl)
   const rawPath = manifest.pathname.endsWith('/manifest.json') ? manifest.pathname.slice(0, manifest.pathname.length - 14) : manifest.pathname
   const path = rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath
-  const query = manifest.search
-  const encodedId = encodeURIComponent(id)
-  return `${manifest.origin}${path}/stream/${mediaType}/${encodedId}.json${query}`
+  return `${manifest.origin}${path}/stream/${mediaType}/${encodeURIComponent(id)}.json${manifest.search}`
 }
 
 function supportsStream(manifest: AddonManifest, type: 'movie' | 'series', id: string) {
-  const resources = manifest.resources ?? []
-  return resources.some((resource) => {
+  return (manifest.resources ?? []).some((resource) => {
     const name = typeof resource === 'string' ? resource : resource.name
     const types = typeof resource === 'string' ? manifest.types ?? [] : resource.types ?? manifest.types ?? []
     const prefixes = typeof resource === 'string' ? manifest.idPrefixes ?? [] : resource.idPrefixes ?? manifest.idPrefixes ?? []
@@ -68,7 +78,9 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     try {
       const payload = await response.json() as { error?: string }
       detail = payload.error ? `: ${payload.error}` : ''
-    } catch { /* response may not be JSON */ }
+    } catch {
+      detail = ''
+    }
     throw new Error(`HTTP ${response.status}${detail}`)
   }
   return response.json() as Promise<T>
@@ -76,68 +88,197 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 async function fetchProviderManifest(url: string): Promise<AddonManifest> {
   if (!PROVIDER_API_URL) return fetchJson<AddonManifest>(url)
-  const result = await fetchJson<{ manifest: AddonManifest }>(
-    `${PROVIDER_API_URL}/v1/manifest?url=${encodeURIComponent(url)}`,
-  )
+  const result = await fetchJson<{ manifest: AddonManifest }>(`${PROVIDER_API_URL}/v1/manifest?url=${encodeURIComponent(url)}`)
   return result.manifest
 }
 
-function playableUrl(raw: string | undefined): string | null {
-  if (!raw) return null
-  try {
-    const url = new URL(raw)
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
-    return url.toString()
-  } catch {
-    return null
-  }
-}
-
-/**
- * Browser-side Stremio-compatible stream resolver.
- * Providers are explicitly added by the operator; no third-party source is bundled or silently installed.
- * When configured, the Cloudflare Worker resolves provider metadata to avoid browser-side provider CORS failures.
- */
-export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
+export function CinemaPlayback({
+  detail,
+  season: suppliedSeason,
+  episode: suppliedEpisode,
+  seasonOptions = [],
+  episodes = [],
+  onSeasonChange,
+  onEpisodeChange,
+}: CinemaPlaybackProps) {
   const [addons, setAddons] = useState<SavedAddon[]>(readAddons)
   const [manifestUrl, setManifestUrl] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [streams, setStreams] = useState<Array<{ addon: string; stream: StreamResult; url: string }>>([])
-  const [season, setSeason] = useState(1)
-  const [episode, setEpisode] = useState(1)
-  const [selected, setSelected] = useState<{ url: string; label: string } | null>(null)
+  const [streams, setStreams] = useState<ProviderStream[]>([])
+  const [selected, setSelected] = useState<SelectedSource | null>(null)
+  const [internalSeason, setInternalSeason] = useState(1)
+  const [internalEpisode, setInternalEpisode] = useState(1)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const requestSeq = useRef(0)
+  const attempted = useRef<Set<string>>(new Set())
 
   const mediaType = detail.mediaType === 'movie' ? 'movie' : 'series'
+  const season = suppliedSeason ?? internalSeason
+  const episode = suppliedEpisode ?? internalEpisode
   const contentId = useMemo(() => `tmdb:${detail.id}`, [detail.id])
+  const progressKey = useMemo(() => `${contentId}:${mediaType}:${season}:${episode}`, [contentId, mediaType, season, episode])
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(addons))
   }, [addons])
 
+  const selectSource = useCallback((stream: ProviderStream) => {
+    attempted.current.add(stream.url)
+    if (stream.clearKeys) {
+      setSelected(null)
+      setMessage('This source uses ClearKey metadata that the browser player does not support. Choose another authorized source.')
+      return
+    }
+    setSelected({
+      url: stream.url,
+      label: stream.name || stream.title || stream.provider,
+      stream,
+    })
+  }, [])
+
+  const findStreams = useCallback(async () => {
+    const seq = ++requestSeq.current
+    setBusy(true)
+    setMessage('')
+    setStreams([])
+    setSelected(null)
+    attempted.current.clear()
+    const found: ProviderStream[] = []
+    const failures: string[] = []
+    try {
+      if (PROVIDER_API_URL) {
+        if (addons.length > 0) {
+          try {
+            const data = await fetchJson<{ streams: ResolvedStream[]; errors: string[] }>(`${PROVIDER_API_URL}/v1/resolve`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                providers: addons.map((addon) => ({ name: addon.name, url: addon.url })),
+                media: { ids: [contentId, String(detail.id)], mediaType, season, episode },
+              }),
+            })
+            found.push(...mapResolvedStreams(data.streams ?? []))
+            failures.push(...(data.errors ?? []))
+          } catch (error) {
+            failures.push(`Connected add-ons: ${providerFailureMessage(error)}`)
+          }
+        }
+        try {
+          const response = await fetchJson<Parameters<typeof mapNativeStreams>[0]>(
+            nativeStreamsEndpoint(PROVIDER_API_URL, detail.id, mediaType, season, episode),
+          )
+          const native = mapNativeStreams(response)
+          found.push(...native.streams)
+          failures.push(...native.failures)
+        } catch (error) {
+          failures.push(`Built-in sources: ${providerFailureMessage(error)}`)
+        }
+      } else {
+        for (const addon of addons) {
+          try {
+            const manifest = await fetchJson<AddonManifest>(addon.url)
+            const id = [contentId, String(detail.id)].find((candidate) => supportsStream(manifest, mediaType, candidate))
+            if (!id) continue
+            const resourceId = mediaType === 'movie' ? id : `${id}:${season}:${episode}`
+            const data = await fetchJson<{ streams?: Array<{ name?: string; title?: string; description?: string; url?: string }> }>(streamEndpoint(addon.url, mediaType, resourceId))
+            for (const stream of data.streams ?? []) {
+              const url = playableUrl(stream.url)
+              if (url) found.push({ provider: addon.name, name: stream.name, title: stream.title, description: stream.description, url })
+            }
+          } catch (error) {
+            failures.push(`${addon.name}: ${providerFailureMessage(error)}`)
+          }
+        }
+      }
+    } catch (error) {
+      failures.push(providerFailureMessage(error))
+    }
+    if (seq !== requestSeq.current) return
+    const ranked = rankProviderStreams(found)
+    setStreams(ranked)
+    setMessage(ranked.length
+      ? `Found ${ranked.length} playable source(s). The best authorized source was selected.`
+      : failures.length
+        ? `No playable sources returned. ${failures.join(' · ')}`
+        : 'No compatible playable sources were returned for this title and episode.')
+    const first = ranked.find((stream) => !stream.clearKeys && !stream.behaviorHints?.notWebReady) ?? ranked[0]
+    if (first) selectSource(first)
+    setBusy(false)
+  }, [addons, contentId, detail.id, mediaType, season, episode, selectSource])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void findStreams(), 200)
+    return () => window.clearTimeout(timer)
+  }, [findStreams])
+
+  const handlePlaybackError = useCallback((errorMessage: string) => {
+    const next = streams.find((stream) => !attempted.current.has(stream.url) && !stream.clearKeys && !stream.behaviorHints?.notWebReady)
+    if (next) {
+      selectSource(next)
+      setMessage(`Retrying with another authorized source: ${next.name || next.title || next.provider}.`)
+    } else {
+      setMessage(`${errorMessage} No other authorized source is available.`)
+    }
+  }, [selectSource, streams])
+
   useEffect(() => {
     const video = videoRef.current
     if (!video || !selected) return
     let hls: Hls | null = null
+    const stream = selected.stream
     const isHls = new URL(selected.url).pathname.toLowerCase().endsWith('.m3u8')
+    const onLoadedMetadata = () => {
+      const progress = loadCinemaProgress(progressKey)
+      if (progress && Number.isFinite(video.duration) && progress.positionMs > 0 && progress.positionMs < video.duration * 1000 - 5000) {
+        video.currentTime = progress.positionMs / 1000
+      }
+    }
+    const onTimeUpdate = () => {
+      saveCinemaProgress(progressKey, {
+        contentId,
+        mediaType,
+        season,
+        episode,
+        positionMs: video.currentTime * 1000,
+        durationMs: Number.isFinite(video.duration) ? video.duration * 1000 : null,
+        updatedAt: Date.now(),
+      })
+    }
+    const onError = () => handlePlaybackError(video.error?.message ?? 'Playback failed.')
+    video.addEventListener('loadedmetadata', onLoadedMetadata)
+    video.addEventListener('timeupdate', onTimeUpdate)
+    video.addEventListener('error', onError)
     if (shouldUseHlsJs(isHls, Hls.isSupported())) {
-      hls = new Hls({ enableWorker: true, backBufferLength: 30 })
+      hls = new Hls({
+        enableWorker: true,
+        backBufferLength: 30,
+        xhrSetup: (xhr) => {
+          for (const [name, value] of Object.entries(stream.headers ?? {})) xhr.setRequestHeader(name, value)
+        },
+      })
       hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) setMessage(`Playback failed: ${data.details}`)
+        if (data.fatal) handlePlaybackError(`HLS ${data.type}: ${data.details}`)
       })
       hls.loadSource(selected.url)
       hls.attachMedia(video)
     } else {
       video.src = selected.url
+      if (Object.keys(stream.headers ?? {}).length > 0) {
+        setMessage('This source requires custom request headers. The native browser player cannot set them; another source may be required.')
+      }
     }
+    video.muted = true
     video.play().catch(() => setMessage('Press Play in the player controls to begin playback.'))
     return () => {
+      video.removeEventListener('loadedmetadata', onLoadedMetadata)
+      video.removeEventListener('timeupdate', onTimeUpdate)
+      video.removeEventListener('error', onError)
       hls?.destroy()
       video.removeAttribute('src')
       video.load()
     }
-  }, [selected])
+  }, [contentId, handlePlaybackError, mediaType, progressKey, season, episode, selected])
 
   async function addAddon() {
     setBusy(true)
@@ -162,106 +303,25 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     }
   }
 
-  async function findStreams() {
-    setBusy(true)
-    setMessage('')
-    setStreams([])
-    setSelected(null)
-    const idCandidates = [contentId, String(detail.id)]
-    const found: Array<{ addon: string; stream: StreamResult; url: string }> = []
-    const failures: string[] = []
-    try {
-      if (PROVIDER_API_URL) {
-        if (addons.length > 0) {
-          try {
-            const data = await fetchJson<{ streams: ResolvedStream[]; errors: string[] }>(
-              `${PROVIDER_API_URL}/v1/resolve`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  providers: addons.map((addon) => ({ name: addon.name, url: addon.url })),
-                  media: { ids: idCandidates, mediaType, season, episode },
-                }),
-              },
-            )
-            for (const item of data.streams ?? []) {
-              const url = playableUrl(item.url)
-              if (url) found.push({
-                addon: item.provider,
-                stream: { name: item.name, title: item.title, description: item.description, url },
-                url,
-              })
-            }
-            failures.push(...(data.errors ?? []))
-          } catch (error) {
-            failures.push(`Connected add-ons: ${error instanceof Error ? error.message : 'lookup failed'}`)
-          }
-        }
-
-        try {
-          const nativeUrl = new URL(`${PROVIDER_API_URL}/v1/native/streams`)
-          nativeUrl.searchParams.set('tmdbId', String(detail.id))
-          nativeUrl.searchParams.set('type', mediaType === 'movie' ? 'movie' : 'tv')
-          if (mediaType === 'series') {
-            nativeUrl.searchParams.set('season', String(season))
-            nativeUrl.searchParams.set('episode', String(episode))
-          }
-          const native = await fetchJson<{
-            groups: Array<{ providerId: string; streams: Array<{
-              title: string; name?: string; url: string; quality?: string; size?: string;
-              language?: string; provider?: string; type?: string;
-            }> }>
-          }>(nativeUrl.toString())
-          for (const group of native.groups ?? []) {
-            for (const item of group.streams ?? []) {
-              const url = playableUrl(item.url)
-              if (!url) continue
-              const label = item.provider || group.providerId.replace(/^cinemaos-/, '')
-              found.push({
-                addon: label,
-                stream: {
-                  name: item.name || item.title,
-                  title: item.title,
-                  description: [item.quality, item.size, item.language].filter(Boolean).join(' · '),
-                  url,
-                },
-                url,
-              })
-            }
-          }
-        } catch (error) {
-          failures.push(`Built-in sources: ${error instanceof Error ? error.message : 'lookup failed'}`)
-        }
-      } else {
-        for (const addon of addons) {
-          try {
-            const manifest = await fetchJson<AddonManifest>(addon.url)
-            const id = idCandidates.find((candidate) => supportsStream(manifest, mediaType, candidate))
-            if (!id) continue
-            const resourceId = mediaType === 'movie' ? id : `${id}:${season}:${episode}`
-            const endpoint = streamEndpoint(addon.url, mediaType, resourceId)
-            const data = await fetchJson<{ streams?: StreamResult[] }>(endpoint)
-            for (const stream of data.streams ?? []) {
-              const url = playableUrl(stream.url)
-              if (url) found.push({ addon: addon.name, stream, url })
-            }
-          } catch (error) {
-            failures.push(`${addon.name}: ${error instanceof Error ? error.message : 'request failed'}`)
-          }
-        }
-      }
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : 'Provider engine request failed.')
-    }
-    setStreams(found)
-    setMessage(found.length
-      ? `Found ${found.length} playable web source(s).`
-      : failures.length
-        ? `No playable sources returned. ${failures.join(' · ')}.`
-        : 'No compatible playable sources were returned for this title and episode.')
-    setBusy(false)
+  const changeSeason = (value: number) => {
+    const next = Math.max(1, value || 1)
+    if (onSeasonChange) onSeasonChange(next)
+    else setInternalSeason(next)
+    if (onEpisodeChange) onEpisodeChange(1)
+    else setInternalEpisode(1)
   }
+
+  const changeEpisode = (value: number) => {
+    const next = Math.max(1, value || 1)
+    if (onEpisodeChange) onEpisodeChange(next)
+    else setInternalEpisode(next)
+  }
+
+  const skipIntro = selected?.stream.behaviorHints?.skipIntroSeconds
+    ? () => {
+      if (videoRef.current) videoRef.current.currentTime += selected.stream.behaviorHints?.skipIntroSeconds ?? 0
+    }
+    : undefined
 
   return (
     <section className="cinema-playback" data-testid="cinema-playback">
@@ -272,24 +332,53 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
 
       {mediaType === 'series' && (
         <div className="cinema-playback__episode">
-          <label>Season <input type="number" min="1" max={Math.max(1, detail.seasons ?? 1)} value={season} onChange={(event) => setSeason(Math.max(1, Number(event.target.value) || 1))} /></label>
-          <label>Episode <input type="number" min="1" value={episode} onChange={(event) => setEpisode(Math.max(1, Number(event.target.value) || 1))} /></label>
+          {seasonOptions.length > 0 ? (
+            <label>Season
+              <select value={season} onChange={(event) => changeSeason(Number(event.target.value))}>
+                {seasonOptions.map((option) => <option key={option.id} value={option.seasonNumber}>{option.name} ({option.episodeCount} episodes)</option>)}
+              </select>
+            </label>
+          ) : (
+            <label>Season <input type="number" min="1" max={Math.max(1, detail.seasons ?? 1)} value={season} onChange={(event) => changeSeason(Number(event.target.value))} /></label>
+          )}
+          {episodes.length > 0 ? (
+            <div className="cinema-episodes" aria-label="Episodes">
+              {episodes.map((item) => (
+                <button key={item.id} className={item.episodeNumber === episode ? 'active' : ''} onClick={() => changeEpisode(item.episodeNumber)}>
+                  <strong>E{item.episodeNumber}</strong><span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <label>Episode <input type="number" min="1" value={episode} onChange={(event) => changeEpisode(Number(event.target.value))} /></label>
+          )}
         </div>
       )}
 
       {selected && (
         <div className="cinema-playback__player">
           <div className="cinema-playback__now">Now playing · {selected.label}</div>
-          <video ref={videoRef} playsInline preload="metadata" />
-          <PlaybackBar videoRef={videoRef} sourceKey={selected.url} label="Cinema playback options" />
+          <video ref={videoRef} playsInline preload="metadata">
+            {selected.stream.subtitles?.flatMap((subtitle, index) => {
+              const url = playableUrl(subtitle.url)
+              return url ? [<track key={`${url}-${index}`} src={url} kind="subtitles" srcLang={subtitle.language} label={subtitle.name || subtitle.language || `Subtitle ${index + 1}`} default={index === 0} />] : []
+            })}
+          </video>
+          <PlaybackBar
+            videoRef={videoRef}
+            sourceKey={selected.url}
+            label="Cinema playback options"
+            onRetry={() => setSelected((current) => current ? { ...current } : null)}
+            onSkipIntro={skipIntro}
+          />
         </div>
       )}
 
       <div className="cinema-playback__sources">
         {streams.map((item, index) => (
-          <button key={`${item.addon}-${index}-${item.url}`} onClick={() => setSelected({ url: item.url, label: item.stream.name || item.stream.title || item.addon })}>
-            <span>{item.stream.name || item.stream.title || 'Play source'}</span>
-            <small>{item.addon}{item.stream.description ? ` · ${item.stream.description}` : ''}</small>
+          <button key={`${item.provider}-${index}-${item.url}`} onClick={() => selectSource(item)}>
+            <span>{item.name || item.title || 'Play source'}</span>
+            <small>{item.provider}{item.quality ? ` · ${item.quality}` : ''}{item.size ? ` · ${item.size}` : ''}{item.language ? ` · ${item.language}` : ''}{item.subtitles?.length ? ` · ${item.subtitles.length} subtitle(s)` : ''}{item.clearKeys ? ' · browser DRM unsupported' : ''}</small>
           </button>
         ))}
       </div>

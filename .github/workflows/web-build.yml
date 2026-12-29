@@ -5,11 +5,19 @@ on:
     branches: [main, feat/ipman-tv-native-provider-service]
     paths:
       - "web/**"
+      - "shield/visual/**"
+      - "shield/lib/**"
+      - "shield/config/**"
+      - "provider-engine/**"
       - ".github/workflows/web-build.yml"
   pull_request:
     branches: [main, cinemaos, integration/production-readiness]
     paths:
       - "web/**"
+      - "shield/visual/**"
+      - "shield/lib/**"
+      - "shield/config/**"
+      - "provider-engine/**"
       - ".github/workflows/web-build.yml"
   workflow_dispatch:
 
@@ -48,6 +56,10 @@ jobs:
           echo "Built bundle contains $WORKER_URL"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - name: Run Cinema provider and playback browser tests
+        run: npm run e2e:cinema
+      - name: Run Shield visual regression tests
+        run: npx playwright test --config playwright.shield.config.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:

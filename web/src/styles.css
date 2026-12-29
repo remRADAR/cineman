@@ -1418,3 +1418,82 @@ body {
 .player-wrap:fullscreen > .ipman-playbar {
   flex: 0 0 auto;
 }
+
+.cinema-episodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-6);
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.cinema-episodes button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-8);
+  border: var(--border-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  text-align: left;
+}
+.cinema-episodes button.active { border-color: var(--color-accent); }
+.cinema-episodes button span { color: var(--color-text-muted); font-size: var(--type-label-sm); }
+.ipman-playbar__timeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: #b8bec5;
+  font-size: 11px;
+}
+.ipman-playbar__timeline input { flex: 1 1 auto; min-width: 80px; }
+.ipman-playbar:focus-visible { outline: 2px solid #f5f7f8; outline-offset: 2px; }
+
+.live-tv-hero {
+  position: relative;
+  min-height: 260px;
+  overflow: hidden;
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface-card);
+}
+.live-tv-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; }
+.live-tv-hero__content { position: relative; z-index: 1; display: grid; gap: var(--space-8); max-width: 620px; padding: var(--space-24); }
+.live-tv-hero__content > span { color: var(--color-accent); font-size: var(--type-label-sm); }
+.live-tv-hero__content h2 { margin: 0; font-size: var(--type-title-lg); }
+.live-tv-hero__content p { margin: 0; color: var(--color-text-secondary); }
+.live-tv-hero__content > div { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.live-tv-hero__content button,
+.live-tv-detail__actions button {
+  padding: var(--space-8) var(--space-12);
+  border: var(--border-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+}
+.live-tv-hero__pager { position: absolute; z-index: 2; right: var(--space-16); bottom: var(--space-12); display: flex; gap: 6px; }
+.live-tv-hero__pager button { width: 20px; height: 4px; padding: 0; border: 0; background: var(--color-border-strong); }
+.live-tv-hero__pager button.active { background: var(--color-accent); }
+.channel-collections { display: grid; gap: var(--space-12); padding: var(--space-8) var(--space-12); }
+.channel-collections h3 { margin: 0 0 var(--space-6); font-size: var(--type-body-sm); }
+.channels--compact { max-height: 220px; }
+.channels > li { position: relative; }
+.channel-details-button {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 5px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+.channel-details-button:hover,
+.channel-details-button:focus-visible { color: var(--color-text-primary); }
+.live-tv-detail__actions { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-16); }
+@media (max-width: 840px) {
+  .live-tv-hero { min-height: 220px; }
+  .live-tv-hero__content { padding: var(--space-16); }
+}

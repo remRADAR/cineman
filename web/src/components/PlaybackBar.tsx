@@ -5,35 +5,74 @@ type PlaybackBarProps = {
   label?: string
   className?: string
   sourceKey?: string
+  onRetry?: () => void
+  onSkipIntro?: () => void
 }
 
-/** Shared iPMAN playback controls for Live TV and Cinema. */
-export function PlaybackBar({ videoRef, label = 'Playback options', className = '', sourceKey }: PlaybackBarProps) {
+type AudioTrackLike = { id: number; label: string; language: string; enabled: boolean }
+
+function formatTime(value: number): string {
+  if (!Number.isFinite(value) || value < 0) return '0:00'
+  const seconds = Math.floor(value % 60).toString().padStart(2, '0')
+  const minutes = Math.floor(value / 60) % 60
+  const hours = Math.floor(value / 3600)
+  return hours > 0 ? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`
+}
+
+export function PlaybackBar({ videoRef, label = 'Playback options', className = '', sourceKey, onRetry, onSkipIntro }: PlaybackBarProps) {
   const [muted, setMuted] = useState(true)
   const [volume, setVolume] = useState(1)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain')
+  const [speed, setSpeed] = useState('1')
+  const [notice, setNotice] = useState('')
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [buffering, setBuffering] = useState(false)
+  const [trackRevision, setTrackRevision] = useState(0)
 
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    setMuted(video.muted)
-    setVolume(video.volume)
-    setIsPlaying(!video.paused)
-    const onPlay = () => setIsPlaying(true)
+    const sync = () => {
+      setMuted(video.muted)
+      setVolume(video.volume)
+      setIsPlaying(!video.paused)
+      setCurrentTime(video.currentTime)
+      setDuration(Number.isFinite(video.duration) ? video.duration : 0)
+      setTrackRevision((revision) => revision + 1)
+    }
+    const onPlay = () => { setIsPlaying(true); setBuffering(false) }
     const onPause = () => setIsPlaying(false)
     const onVolume = () => { setMuted(video.muted); setVolume(video.volume) }
+    const onTime = () => setCurrentTime(video.currentTime)
+    const onDuration = () => setDuration(Number.isFinite(video.duration) ? video.duration : 0)
+    const onWaiting = () => setBuffering(true)
+    const onCanPlay = () => { setBuffering(false); sync() }
     video.addEventListener('play', onPlay)
     video.addEventListener('pause', onPause)
     video.addEventListener('volumechange', onVolume)
+    video.addEventListener('timeupdate', onTime)
+    video.addEventListener('durationchange', onDuration)
+    video.addEventListener('loadedmetadata', sync)
+    video.addEventListener('waiting', onWaiting)
+    video.addEventListener('playing', onCanPlay)
+    video.addEventListener('canplay', onCanPlay)
+    video.addEventListener('emptied', sync)
+    sync()
     return () => {
       video.removeEventListener('play', onPlay)
       video.removeEventListener('pause', onPause)
       video.removeEventListener('volumechange', onVolume)
+      video.removeEventListener('timeupdate', onTime)
+      video.removeEventListener('durationchange', onDuration)
+      video.removeEventListener('loadedmetadata', sync)
+      video.removeEventListener('waiting', onWaiting)
+      video.removeEventListener('playing', onCanPlay)
+      video.removeEventListener('canplay', onCanPlay)
+      video.removeEventListener('emptied', sync)
     }
   }, [videoRef, sourceKey])
-  const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain')
-  const [speed, setSpeed] = useState('1')
-  const [notice, setNotice] = useState('')
 
   const updateVideo = useCallback((change: (video: HTMLVideoElement) => void) => {
     const video = videoRef.current
@@ -60,6 +99,12 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
     video.muted = value === 0
     setVolume(value)
     setMuted(video.muted)
+  })
+
+  const seek = (value: number) => updateVideo((video) => {
+    if (!Number.isFinite(video.duration)) return
+    video.currentTime = Math.max(0, Math.min(value, video.duration))
+    setCurrentTime(video.currentTime)
   })
 
   const pictureInPicture = async () => {
@@ -96,10 +141,36 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
     setSpeed(value)
   })
 
+  const video = videoRef.current
+  const subtitleTracks = Array.from(video?.textTracks ?? [])
+  const audioTracks = (video as (HTMLVideoElement & { audioTracks?: AudioTrackLike[] }) | null)?.audioTracks ?? []
+  const cycleSubtitles = () => updateVideo((target) => {
+    const tracks = Array.from(target.textTracks)
+    const active = tracks.findIndex((track) => track.mode === 'showing')
+    const next = active + 1
+    tracks.forEach((track, index) => { track.mode = index === next ? 'showing' : 'disabled' })
+    if (tracks.length === 0) setNotice('No subtitle tracks are available for this stream.')
+    else if (next >= tracks.length) setNotice('Subtitles turned off.')
+    else setNotice(`Subtitle track ${next + 1} selected.`)
+  })
+
   return (
-    <div className={`ipman-playbar ${className}`} aria-label={label}>
+    <div
+      className={`ipman-playbar ${className}`}
+      aria-label={label}
+      data-track-revision={trackRevision}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === ' ' || event.key.toLowerCase() === 'k') { event.preventDefault(); togglePlayback() }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); seek(currentTime - 10) }
+        if (event.key === 'ArrowRight') { event.preventDefault(); seek(currentTime + 10) }
+        if (event.key.toLowerCase() === 'm') toggleMute()
+        if (event.key.toLowerCase() === 'f') void fullscreen()
+      }}
+    >
       <div className="ipman-playbar__main">
-        <button type="button" onClick={togglePlayback} aria-label="Play or pause">{isPlaying ? "Pause" : "Play"}</button>
+        <button type="button" onClick={togglePlayback} aria-label="Play or pause">{isPlaying ? 'Pause' : 'Play'}</button>
         <button type="button" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? 'Unmute' : 'Mute'}</button>
         <label className="ipman-playbar__volume" aria-label="Volume">
           <span>VOL</span>
@@ -107,10 +178,27 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
         </label>
         <button type="button" onClick={() => void pictureInPicture()} aria-label="Picture in Picture">PiP</button>
         <button type="button" onClick={() => void fullscreen()} aria-label="Toggle fullscreen">Fullscreen</button>
+        {onRetry && <button type="button" onClick={onRetry}>Retry</button>}
+        {onSkipIntro && <button type="button" onClick={onSkipIntro}>Skip intro</button>}
       </div>
       <details className="ipman-playbar__settings">
         <summary>Advanced</summary>
         <div className="ipman-playbar__panel">
+          <div className="ipman-playbar__timeline">
+            <span>{formatTime(currentTime)}</span>
+            <input
+              aria-label="Seek"
+              type="range"
+              min="0"
+              max={duration || 0}
+              step="0.1"
+              value={Math.min(currentTime, duration || 0)}
+              disabled={!duration}
+              onChange={(event) => seek(Number(event.target.value))}
+            />
+            <span>{formatTime(duration)}</span>
+            {buffering && <span role="status">Buffering…</span>}
+          </div>
           <label>Screen fit
             <select value={fit} onChange={(event) => {
               const next = event.target.value as typeof fit
@@ -132,17 +220,31 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
               <option value="2">2×</option>
             </select>
           </label>
-          <button type="button" onClick={() => updateVideo((video) => { video.currentTime = Math.max(0, video.currentTime - 10) })}>Back 10s</button>
-          <button type="button" onClick={() => updateVideo((video) => { video.currentTime += 10 })}>Forward 10s</button>
-          <button type="button" onClick={() => updateVideo((video) => {
-            const tracks = Array.from(video.textTracks)
-            const active = tracks.findIndex((track) => track.mode === 'showing')
-            const next = active + 1
-            tracks.forEach((track, index) => { track.mode = index === next ? 'showing' : 'disabled' })
-            if (tracks.length === 0) setNotice('No subtitle tracks are available for this stream.')
-            else if (next >= tracks.length) setNotice('Subtitles turned off.')
-            else setNotice(`Subtitle track ${next + 1} selected.`)
-          })}>Cycle subtitles</button>
+          <button type="button" onClick={() => seek(currentTime - 10)}>Back 10s</button>
+          <button type="button" onClick={() => seek(currentTime + 10)}>Forward 10s</button>
+          <button type="button" onClick={cycleSubtitles}>Cycle subtitles</button>
+          {subtitleTracks.length > 0 && (
+            <label>Subtitles
+              <select onChange={(event) => {
+                const index = Number(event.target.value)
+                subtitleTracks.forEach((track, trackIndex) => { track.mode = trackIndex === index ? 'showing' : 'disabled' })
+              }}>
+                <option value="-1">Off</option>
+                {subtitleTracks.map((track, index) => <option key={`${track.label}-${index}`} value={index}>{track.label || `Subtitle ${index + 1}`}</option>)}
+              </select>
+            </label>
+          )}
+          {audioTracks.length > 0 && (
+            <label>Audio
+              <select onChange={(event) => {
+                const index = Number(event.target.value)
+                audioTracks.forEach((track, trackIndex) => { track.enabled = trackIndex === index })
+                setTrackRevision((revision) => revision + 1)
+              }}>
+                {audioTracks.map((track, index) => <option key={`${track.id}-${index}`} value={index} selected={track.enabled}>{track.label || track.language || `Audio ${index + 1}`}</option>)}
+              </select>
+            </label>
+          )}
         </div>
       </details>
       {notice && <span className="ipman-playbar__notice" role="status">{notice}</span>}
