@@ -12,7 +12,7 @@ import kotlinx.coroutines.delay
  */
 class AnimeSaltScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-animesalt"
-    override val name = "CinemaOS · AnimeSalt"
+    override val name = "iPMAN TV · AnimeSalt"
     override val description = "AnimeSalt HLS (Hindi / English / Japanese audio)"
     override val budgetMs = 24_000L
 
