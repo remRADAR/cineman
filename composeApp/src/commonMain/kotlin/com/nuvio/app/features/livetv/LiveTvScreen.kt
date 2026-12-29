@@ -59,9 +59,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Live TV is rendered as a first-class CinemaOS destination.
+ * Live TV is rendered as a first-class iPMAN TV destination.
  * All colours, surfaces, typography, shapes, spacing and motion derive from the
- * shared CinemaOS theme tokens; this screen owns Live TV data, not a separate design system.
+ * shared iPMAN TV theme tokens; this screen owns Live TV data, not a separate design system.
  */
 @Composable
 fun LiveTvScreen(
@@ -161,7 +161,7 @@ fun LiveTvScreen(
                 }
             }
 
-            // CinemaOS hero surface; this is a content panel, not a competing page shell.
+            // iPMAN TV hero surface; this is a content panel, not a competing page shell.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = tokens.shapes.card,
