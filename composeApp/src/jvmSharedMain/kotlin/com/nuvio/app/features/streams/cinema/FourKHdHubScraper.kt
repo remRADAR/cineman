@@ -8,7 +8,7 @@ import com.nuvio.app.features.plugins.PluginRuntimeResult
  */
 class FourKHdHubScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-4khdhub"
-    override val name = "CinemaOS · 4KHDHub"
+    override val name = "iPMAN TV · 4KHDHub"
     override val description = "4KHDHub direct MKV links via HubCloud"
     override val budgetMs = 26_000L
 
