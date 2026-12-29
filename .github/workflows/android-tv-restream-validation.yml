@@ -1,10 +1,11 @@
-name: Android TV Package Contract and iPMan Restream Validation
+name: iPMAN TV Android Build, Cinema Provider and Live TV Validation
 
 on:
   push:
     branches:
       - main
       - feat/ipman-tv-native-provider-service
+      - "feat/android-tv-*"
     paths:
       - "androidApp/**"
       - "composeApp/**"
@@ -13,6 +14,7 @@ on:
       - "settings.gradle.kts"
       - "build.gradle.kts"
       - "scripts/verify-ipman-streams.mjs"
+      - "scripts/verify-ipman-cinema-providers.mjs"
       - ".github/workflows/android-tv-restream-validation.yml"
   pull_request:
     branches:
@@ -26,6 +28,7 @@ on:
       - "settings.gradle.kts"
       - "build.gradle.kts"
       - "scripts/verify-ipman-streams.mjs"
+      - "scripts/verify-ipman-cinema-providers.mjs"
       - ".github/workflows/android-tv-restream-validation.yml"
   workflow_dispatch:
   schedule:
@@ -73,15 +76,15 @@ jobs:
       - name: Publish installable APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ipman-cinemaos-android-tv-debug
+          name: ipman-tv-android-tv-debug
           path: |
             androidApp/build/outputs/apk/full/debug/*.apk
             androidApp/build/outputs/apk/androidTest/full/debug/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
   android-tv-package-contract:
-    name: Validate Android TV manifest and ARM64 package
+    name: Validate Android TV launcher, iPMAN branding and ARM64 package
     needs: android-tv-build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,13 +92,13 @@ jobs:
       - name: Download Android TV package
         uses: actions/download-artifact@v4
         with:
-          name: ipman-cinemaos-android-tv-debug
+          name: ipman-tv-android-tv-debug
           path: apk
 
       - name: Set up Android SDK analysis tools
         uses: android-actions/setup-android@v4
 
-      - name: Verify TV launcher contract and production ABI
+      - name: Verify TV launcher, iPMAN branding, alignment and ARM64 ABI
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/37.0.0:$PATH"
@@ -106,10 +109,18 @@ jobs:
           echo "Application ID: $APP_ID"
           grep -q 'android.intent.category.LEANBACK_LAUNCHER' /tmp/ipman-manifest.xml
           grep -q 'android.software.leanback' /tmp/ipman-manifest.xml
-          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/'
-          echo "PASS: Android TV Leanback launcher contract is present."
-          echo "PASS: Native libraries are packaged for arm64-v8a."
-          echo "::notice::The hosted Android TV emulator is x86 while the production APK is ARM64-only. This job deliberately validates the TV manifest and production ABI instead of weakening the production ABI filter. TV runtime launch/playback still requires an ARM64 Android TV device or compatible ARM64 emulator."
+          grep -q 'android:banner' /tmp/ipman-manifest.xml
+          aapt dump badging "$APK" | grep -q "application-label:'iPMAN TV'"
+          unzip -Z1 "$APK" > /tmp/ipman-apk-files.txt
+          grep -q '^res/drawable/leanback_banner.xml$' /tmp/ipman-apk-files.txt
+          grep -q '^res/drawable/ipman_wordmark.xml$' /tmp/ipman-apk-files.txt
+          grep -q '^lib/arm64-v8a/' /tmp/ipman-apk-files.txt
+          zipalign -c -v 4 "$APK"
+          apksigner verify --verbose "$APK"
+          echo "PASS: Android TV Leanback launcher and banner contract is present."
+          echo "PASS: Official iPMAN TV wordmark and app label are packaged."
+          echo "PASS: APK is aligned, signed and contains ARM64 native libraries."
+          echo "::notice::The installable debug APK includes ARM64 and x86_64 for emulator validation. Production release splits remain ARM64-only; final TV playback still needs a physical ARM64 Android TV device for hardware validation."
 
   android-mobile-emulator:
     name: Install and test Android mobile shell
@@ -120,7 +131,7 @@ jobs:
       - name: Download Android package and instrumentation tests
         uses: actions/download-artifact@v4
         with:
-          name: ipman-cinemaos-android-tv-debug
+          name: ipman-tv-android-tv-debug
           path: apk
 
       - name: Set up Android SDK
@@ -208,15 +219,23 @@ jobs:
           adb install "$TEST_APK"
           adb shell pm list packages | grep -F "package:$APP_ID"
           adb logcat -c
-          if ! adb shell am instrument -w -r -e class com.nuvio.android.LiveTvHlsPlaybackSmokeTest "$TEST_APP_ID/androidx.test.runner.AndroidJUnitRunner"; then
-            echo "::error::Android instrumentation failed. Capturing runner and application diagnostics."
-            adb logcat -d -v time | grep -E 'AndroidRuntime|Instrumentation|FATAL EXCEPTION|Process:|am_crash|TestRunner|INSTRUMENTATION' | tail -n 250 || true
-            exit 1
-          fi
+          for TEST_CLASS in com.nuvio.android.LiveTvHlsPlaybackSmokeTest com.nuvio.android.AndroidTvLauncherSmokeTest; do
+            if ! adb shell am instrument -w -r -e class "$TEST_CLASS" "$TEST_APP_ID/androidx.test.runner.AndroidJUnitRunner"; then
+              echo "::error::Android instrumentation failed for $TEST_CLASS. Capturing runner and application diagnostics."
+              adb logcat -d -v time | grep -E 'AndroidRuntime|Instrumentation|FATAL EXCEPTION|Process:|am_crash|TestRunner|INSTRUMENTATION' | tail -n 250 || true
+              exit 1
+            fi
+          done
           adb shell monkey -p "$APP_ID" 1
+          sleep 5
+          adb shell input keyevent 19
+          adb shell input keyevent 21
+          adb shell input keyevent 22
+          adb shell input keyevent 20
+          adb shell pidof "$APP_ID"
 
   ipman-restream-smoke:
-    name: Probe original iPMan stream sources
+    name: Probe iPMAN Live TV and Cinema source streams
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -228,5 +247,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Probe source manifests and first media segments
+      - name: Probe Live TV source manifests and first media segments
         run: node scripts/verify-ipman-streams.mjs
+
+      - name: Probe native Cinema providers and first media segments
+        env:
+          IPMAN_PROVIDER_ENGINE_URL: https://ipman-provider-engine.radarcharts-cache.workers.dev
+        run: node scripts/verify-ipman-cinema-providers.mjs

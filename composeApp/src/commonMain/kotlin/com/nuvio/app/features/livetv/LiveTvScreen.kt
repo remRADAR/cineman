@@ -1,5 +1,7 @@
 package com.nuvio.app.features.livetv
 
+import com.nuvio.app.isTelevision
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +14,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -40,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -53,9 +60,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Live TV is rendered as a first-class CinemaOS destination.
+ * Live TV is rendered as a first-class iPMAN TV destination.
  * All colours, surfaces, typography, shapes, spacing and motion derive from the
- * shared CinemaOS theme tokens; this screen owns Live TV data, not a separate design system.
+ * shared iPMAN TV theme tokens; this screen owns Live TV data, not a separate design system.
  */
 @Composable
 fun LiveTvScreen(
@@ -118,6 +125,7 @@ fun LiveTvScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val horizontalPadding = liveTvHorizontalPadding(maxWidth)
+        val isWideTvLayout = isTelevision || liveTvUsesWideLayout(maxWidth)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,7 +135,7 @@ fun LiveTvScreen(
                 .padding(horizontal = horizontalPadding, vertical = tokens.spacing.screenTop),
             verticalArrangement = Arrangement.spacedBy(tokens.spacing.listGap),
         ) {
-            // Shared CinemaOS page chrome: compact brand eyebrow, strong title, quiet metadata.
+            // Shared iPMAN TV page chrome: compact brand eyebrow, strong title, quiet metadata.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +163,7 @@ fun LiveTvScreen(
                 }
             }
 
-            // CinemaOS hero surface; this is a content panel, not a competing page shell.
+            // iPMAN TV hero surface; this is a content panel, not a competing page shell.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = tokens.shapes.card,
@@ -403,84 +411,182 @@ fun LiveTvScreen(
                     Text("CHANNEL GUIDE", style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted)
                     Text("${visibleChannels.size} channels", style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
                 }
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
-                ) {
-                    items(visibleChannels, key = { it.id }) { channel ->
-                        Card(
-                            onClick = {
-                                onPlay(channel)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = tokens.shapes.compactCard,
-                            colors = CardDefaults.cardColors(containerColor = tokens.colors.surfaceCard),
-                            border = BorderStroke(tokens.borders.hairline, tokens.colors.borderSubtle),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(tokens.spacing.cardPaddingCompact),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+                if (isWideTvLayout) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 300.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+                        verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+                    ) {
+                        items(visibleChannels, key = { it.id }) { channel ->
+                            var hasFocus by remember(channel.id) { mutableStateOf(false) }
+                            Card(
+                                onClick = { onPlay(channel) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 120.dp)
+                                    .onFocusChanged { hasFocus = it.hasFocus },
+                                shape = tokens.shapes.compactCard,
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (hasFocus) tokens.colors.surfaceElevated else tokens.colors.surfaceCard,
+                                ),
+                                border = BorderStroke(
+                                    if (hasFocus) 2.dp else tokens.borders.hairline,
+                                    if (hasFocus) tokens.colors.accent else tokens.colors.borderSubtle,
+                                ),
                             ) {
-                                if (!channel.logoUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = channel.logoUrl,
-                                        contentDescription = "${channel.name} logo",
-                                        modifier = Modifier.size(52.dp).clip(CircleShape),
-                                        contentScale = ContentScale.Crop,
-                                    )
-                                } else {
-                                    Surface(
-                                        modifier = Modifier.size(52.dp),
-                                        shape = CircleShape,
-                                        color = tokens.colors.surfaceElevated,
-                                        border = BorderStroke(tokens.borders.hairline, tokens.colors.borderDefault),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                channel.name.take(1).uppercase(),
-                                                style = MaterialTheme.typography.titleLarge,
-                                                color = tokens.colors.textPrimary,
-                                            )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(tokens.spacing.cardPadding),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+                                ) {
+                                    if (!channel.logoUrl.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = channel.logoUrl,
+                                            contentDescription = "${channel.name} logo",
+                                            modifier = Modifier.size(64.dp).clip(CircleShape),
+                                            contentScale = ContentScale.Crop,
+                                        )
+                                    } else {
+                                        Surface(
+                                            modifier = Modifier.size(64.dp),
+                                            shape = CircleShape,
+                                            color = tokens.colors.surfaceElevated,
+                                            border = BorderStroke(tokens.borders.hairline, tokens.colors.borderDefault),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    channel.name.take(1).uppercase(),
+                                                    style = MaterialTheme.typography.headlineSmall,
+                                                    color = tokens.colors.textPrimary,
+                                                )
+                                            }
                                         }
                                     }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            channel.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = tokens.colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            listOf(channel.group, channel.country, channel.language, channel.quality)
+                                                .filterNotNull().filter { it.isNotBlank() }.joinToString("  ·  "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            when {
+                                                channel.isOffline -> "OFFLINE"
+                                                channel.isVerifiedLive -> "VERIFIED LIVE"
+                                                else -> "LIVE CHANNEL"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (channel.isOffline) tokens.colors.danger else tokens.colors.success,
+                                        )
+                                        Text(
+                                            "SELECT TO WATCH",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (hasFocus) tokens.colors.accent else tokens.colors.textMuted,
+                                        )
+                                    }
+                                    TextButton(onClick = { LiveTvRepository.toggleFavorite(channel.id) }) {
+                                        Text(
+                                            if (channel.id in favorites) "★" else "☆",
+                                            color = if (channel.id in favorites) tokens.colors.accent else tokens.colors.textMuted,
+                                        )
+                                    }
                                 }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        channel.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = tokens.colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        listOf(channel.group, channel.country, channel.language, channel.quality)
-                                            .filterNotNull().filter { it.isNotBlank() }.joinToString("  ·  "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = tokens.colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        when {
-                                            channel.isOffline -> "OFFLINE"
-                                            channel.isVerifiedLive -> "VERIFIED LIVE"
-                                            else -> "LIVE CHANNEL"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (channel.isOffline) tokens.colors.danger else tokens.colors.success,
-                                    )
-                                }
-                                TextButton(onClick = { LiveTvRepository.toggleFavorite(channel.id) }) {
-                                    Text(
-                                        if (channel.id in favorites) "★" else "☆",
-                                        color = if (channel.id in favorites) tokens.colors.accent else tokens.colors.textMuted,
-                                    )
-                                }
-                                TextButton(onClick = {
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
+                    ) {
+                        items(visibleChannels, key = { it.id }) { channel ->
+                            Card(
+                                onClick = {
                                     onPlay(channel)
-                                }) {
-                                    Text("WATCH", color = tokens.colors.textPrimary)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = tokens.shapes.compactCard,
+                                colors = CardDefaults.cardColors(containerColor = tokens.colors.surfaceCard),
+                                border = BorderStroke(tokens.borders.hairline, tokens.colors.borderSubtle),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(tokens.spacing.cardPaddingCompact),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+                                ) {
+                                    if (!channel.logoUrl.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = channel.logoUrl,
+                                            contentDescription = "${channel.name} logo",
+                                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                                            contentScale = ContentScale.Crop,
+                                        )
+                                    } else {
+                                        Surface(
+                                            modifier = Modifier.size(52.dp),
+                                            shape = CircleShape,
+                                            color = tokens.colors.surfaceElevated,
+                                            border = BorderStroke(tokens.borders.hairline, tokens.colors.borderDefault),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    channel.name.take(1).uppercase(),
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = tokens.colors.textPrimary,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            channel.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = tokens.colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            listOf(channel.group, channel.country, channel.language, channel.quality)
+                                                .filterNotNull().filter { it.isNotBlank() }.joinToString("  ·  "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            when {
+                                                channel.isOffline -> "OFFLINE"
+                                                channel.isVerifiedLive -> "VERIFIED LIVE"
+                                                else -> "LIVE CHANNEL"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (channel.isOffline) tokens.colors.danger else tokens.colors.success,
+                                        )
+                                    }
+                                    TextButton(onClick = { LiveTvRepository.toggleFavorite(channel.id) }) {
+                                        Text(
+                                            if (channel.id in favorites) "★" else "☆",
+                                            color = if (channel.id in favorites) tokens.colors.accent else tokens.colors.textMuted,
+                                        )
+                                    }
+                                    TextButton(onClick = {
+                                        onPlay(channel)
+                                    }) {
+                                        Text("WATCH", color = tokens.colors.textPrimary)
+                                    }
                                 }
                             }
                         }

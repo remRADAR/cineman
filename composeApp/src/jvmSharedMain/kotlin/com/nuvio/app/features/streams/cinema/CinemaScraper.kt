@@ -16,7 +16,7 @@ data class CinemaScrapeRequest(
 interface CinemaScraper {
     val id: String
 
-    /** Display name, e.g. "CinemaOS · Movy". */
+    /** Display name, e.g. "iPMAN TV · Movy". */
     val name: String
     val description: String
 
@@ -26,7 +26,7 @@ interface CinemaScraper {
     suspend fun getStreams(req: CinemaScrapeRequest): List<PluginRuntimeResult>
 }
 
-/** Scraper debug logging is disabled; kept as a no-op so the ported scrapers stay identical to the TV app. */
+/** Scraper debug logging is disabled; kept as a no-op so the ported scrapers stay consistent across iPMAN TV platforms. */
 internal object Log {
     /** Desktop: scraper steps go to the app log (stdout) so failing sources can be diagnosed. */
     private val logger = co.touchlab.kermit.Logger.withTag("Scraper")

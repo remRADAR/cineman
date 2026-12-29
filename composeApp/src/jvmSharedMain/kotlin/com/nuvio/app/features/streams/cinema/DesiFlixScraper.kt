@@ -11,7 +11,7 @@ import org.json.JSONObject
  */
 class DesiFlixScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-desiflix"
-    override val name = "CinemaOS · DesiFlix"
+    override val name = "iPMAN TV · DesiFlix"
     override val description = "DesiFlix direct MKV (Hindi / Tamil / Telugu dual audio)"
     override val budgetMs = 12_000L
 

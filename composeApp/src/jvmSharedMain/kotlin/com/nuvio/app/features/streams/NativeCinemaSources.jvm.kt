@@ -25,7 +25,7 @@ import com.nuvio.app.features.streams.cinema.CncVerseScraper
 actual object NativeCinemaSources {
     private val http by lazy { CinemaHttp() }
 
-    /** Priority order: CNCVerse > HdHub > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone. */
+    /** Priority order for the built-in iPMAN TV Cinema providers: CNCVerse > HdHub > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone. */
     private val scrapers: List<CinemaScraper> by lazy {
         listOf(
             CncVerseScraper(http),
@@ -51,14 +51,16 @@ actual object NativeCinemaSources {
     ): List<PluginRuntimeResult> {
         val scraper = scrapers.firstOrNull { it.id == providerId } ?: return emptyList()
         val isMovie = mediaType.equals("movie", ignoreCase = true)
-        return scraper.getStreams(
-            CinemaScrapeRequest(
-                tmdbId = tmdbId,
-                mediaType = if (isMovie) "movie" else "tv",
-                season = season ?: 1,
-                episode = episode ?: 1,
-            ),
-        )
+        return fetchCinemaProviderSafely {
+            scraper.getStreams(
+                CinemaScrapeRequest(
+                    tmdbId = tmdbId,
+                    mediaType = if (isMovie) "movie" else "tv",
+                    season = season ?: 1,
+                    episode = episode ?: 1,
+                ),
+            )
+        }
     }
 
     actual suspend fun isAnimeTmdb(tmdbId: String, mediaType: String): Boolean =
