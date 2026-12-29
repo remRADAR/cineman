@@ -1,5 +1,7 @@
 package com.nuvio.app.features.livetv
 
+import com.nuvio.app.isTelevision
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,7 +125,7 @@ fun LiveTvScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val horizontalPadding = liveTvHorizontalPadding(maxWidth)
-        val isWideTvLayout = liveTvUsesWideLayout(maxWidth)
+        val isWideTvLayout = isTelevision || liveTvUsesWideLayout(maxWidth)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
