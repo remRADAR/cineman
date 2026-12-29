@@ -134,7 +134,7 @@ fun LiveTvScreen(
                 .padding(horizontal = horizontalPadding, vertical = tokens.spacing.screenTop),
             verticalArrangement = Arrangement.spacedBy(tokens.spacing.listGap),
         ) {
-            // Shared CinemaOS page chrome: compact brand eyebrow, strong title, quiet metadata.
+            // Shared iPMAN TV page chrome: compact brand eyebrow, strong title, quiet metadata.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
