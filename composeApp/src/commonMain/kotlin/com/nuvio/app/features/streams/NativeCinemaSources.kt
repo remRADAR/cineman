@@ -5,7 +5,7 @@ import com.nuvio.app.features.plugins.PluginRuntimeResult
 /** A built-in (native) movie / series source, queried in addition to addons and JS plugins. */
 data class NativeCinemaProvider(
     val id: String,
-    /** Display name, e.g. "CinemaOS · Movy". */
+    /** Display name, e.g. "iPMAN TV · Movy". */
     val name: String,
     val budgetMs: Long,
 )
