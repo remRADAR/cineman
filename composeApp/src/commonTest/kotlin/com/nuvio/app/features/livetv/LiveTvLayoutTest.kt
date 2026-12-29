@@ -23,3 +23,10 @@ class LiveTvLayoutTest {
         assertEquals(1440.dp, LiveTvMaxContentWidth)
     }
 }
+
+    @Test
+    fun televisionAndWideScreenViewportsUseTheGridLayout() {
+        assertFalse(liveTvUsesWideLayout(899.dp))
+        assertTrue(liveTvUsesWideLayout(900.dp))
+        assertTrue(liveTvUsesWideLayout(1280.dp))
+    }
