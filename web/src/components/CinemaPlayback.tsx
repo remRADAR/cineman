@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import { shouldUseHlsJs } from '../lib/playback'
 import type { TmdbDetail } from '../lib/tmdb'
@@ -108,6 +108,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
   const [episode, setEpisode] = useState(1)
   const [selected, setSelected] = useState<{ url: string; label: string } | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const requestSequence = useRef(0)
 
   const mediaType = detail.mediaType === 'movie' ? 'movie' : 'series'
   const contentId = useMemo(() => `tmdb:${detail.id}`, [detail.id])
@@ -162,9 +163,10 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     }
   }
 
-  async function findStreams() {
+  const findStreams = useCallback(async () => {
+    const requestId = ++requestSequence.current
     setBusy(true)
-    setMessage('')
+    setMessage('Checking built-in and connected sources…')
     setStreams([])
     setSelected(null)
     const idCandidates = [contentId, String(detail.id)]
@@ -254,6 +256,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     } catch (error) {
       failures.push(error instanceof Error ? error.message : 'Provider engine request failed.')
     }
+    if (requestId !== requestSequence.current) return
     setStreams(found)
     setMessage(found.length
       ? `Found ${found.length} playable web source(s).`
@@ -261,7 +264,16 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
         ? `No playable sources returned. ${failures.join(' · ')}.`
         : 'No compatible playable sources were returned for this title and episode.')
     setBusy(false)
-  }
+  }, [addons, contentId, detail.id, mediaType, season, episode])
+
+  useEffect(() => {
+    if (!PROVIDER_API_URL && addons.length === 0) return
+    void findStreams()
+  }, [findStreams, addons.length])
+
+  useEffect(() => () => {
+    requestSequence.current += 1
+  }, [])
 
   return (
     <section className="cinema-playback" data-testid="cinema-playback">
