@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/ipman-tv-native-provider-service
+      - "feat/android-tv-*"
     paths:
       - "androidApp/**"
       - "composeApp/**"
