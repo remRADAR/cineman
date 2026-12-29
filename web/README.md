@@ -28,6 +28,7 @@ npm run build      # production bundle in web/dist
 - `src/lib/telemetry.ts` — port of `PlaybackTelemetry` (TTFF, zap, rebuffer ratio, cold/warm split, p50/p95).
 - `src/lib/catalogue.ts` — snapshot contract from `LiveTvRepository.kt` (6 h cache).
 - `src/components/Player.tsx` — native `<video>` HLS where supported, HLS.js otherwise; muted autoplay attempt.
+- `src/lib/mediaControls.ts` — standard and WebKit fullscreen/PiP adapters with safe-area-aware player controls.
 - `public/manifest.webmanifest`, `public/sw.js` — PWA shell (offline shell only, never caches video).
 
 ## Not yet implemented
