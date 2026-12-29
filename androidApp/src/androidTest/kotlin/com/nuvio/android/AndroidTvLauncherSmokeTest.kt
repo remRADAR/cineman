@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.nuvio.app.R
 import com.nuvio.app.features.streams.NativeCinemaSources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
