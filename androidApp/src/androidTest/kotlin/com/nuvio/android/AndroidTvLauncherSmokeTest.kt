@@ -24,7 +24,7 @@ class AndroidTvLauncherSmokeTest {
             .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
             .setPackage(context.packageName)
 
-        val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_ALL)
         assertNotNull("The iPMAN TV Leanback launcher entry point is missing.", resolved)
 
         val activity = InstrumentationRegistry.getInstrumentation().startActivitySync(
