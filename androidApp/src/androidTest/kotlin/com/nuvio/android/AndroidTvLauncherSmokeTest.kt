@@ -1,6 +1,7 @@
 package com.nuvio.android
 
 import android.content.Context
+import android.graphics.Color
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +34,9 @@ class AndroidTvLauncherSmokeTest {
         try {
             assertFalse("The iPMAN TV launcher activity immediately finished.", activity.isFinishing)
             assertEquals("iPMAN TV", context.applicationInfo.loadLabel(context.packageManager).toString())
+            assertEquals(Color.BLACK, context.getColor(R.color.app_icon_background))
+            assertNotNull(context.getDrawable(R.drawable.leanback_banner))
+            assertNotNull(context.getDrawable(R.drawable.ipman_icon))
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.finish() }
         }
