@@ -11,7 +11,7 @@ export function CinemaSignalMark({ className = '' }: { className?: string }) {
         alt=""
         aria-hidden="true"
         width={2816}
-        height={512}
+        height={960}
         className="cinema-signal-mark__image"
       />
       <span className="cinema-signal-mark__scan" aria-hidden="true" />
