@@ -19,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Exercises the same Media3 HLS engine family used by CinemaOS on an Android TV emulator.
+ * Exercises the same Media3 HLS engine family used by iPMAN TV on an Android TV emulator.
  * The source is selected from the iPMan snapshot's current verified-live set.
  */
 @RunWith(AndroidJUnit4::class)
