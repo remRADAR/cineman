@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react'
+import { toggleFullscreen as toggleFullscreenMode, togglePictureInPicture as togglePipMode } from '../lib/mediaControls'
 
 type PlaybackBarProps = {
   videoRef: RefObject<HTMLVideoElement>
@@ -66,26 +67,20 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
     const video = videoRef.current
     if (!video) return setNotice('Start a stream before opening PiP.')
     try {
-      const pipVideo = video as HTMLVideoElement & { webkitSetPresentationMode?: (mode: 'inline' | 'picture-in-picture') => void; webkitPresentationMode?: string }
-      if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture()
-        else await video.requestPictureInPicture()
-      } else if (pipVideo.webkitSetPresentationMode) {
-        pipVideo.webkitSetPresentationMode(pipVideo.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture')
-      } else {
-        setNotice('Picture-in-Picture is not supported by this browser or TV.')
-      }
+      const changed = await togglePipMode(video)
+      setNotice(changed ? '' : 'Picture-in-Picture is not available in this browser or web app.')
     } catch {
       setNotice('The device declined Picture-in-Picture for this stream.')
     }
   }
 
   const fullscreen = async () => {
-    const target = videoRef.current?.parentElement
-    if (!target) return setNotice('Start a stream before opening fullscreen.')
+    const video = videoRef.current
+    const target = video?.parentElement
+    if (!video || !target) return setNotice('Start a stream before opening fullscreen.')
     try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else await target.requestFullscreen()
+      const changed = await toggleFullscreenMode(video, target)
+      setNotice(changed ? '' : 'Fullscreen is not available in this browser or web app.')
     } catch {
       setNotice('Fullscreen is not available on this device.')
     }
@@ -105,8 +100,8 @@ export function PlaybackBar({ videoRef, label = 'Playback options', className = 
           <span>VOL</span>
           <input type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => changeVolume(Number(event.target.value))} />
         </label>
-        <button type="button" onClick={() => void pictureInPicture()} aria-label="Picture in Picture">PiP</button>
-        <button type="button" onClick={() => void fullscreen()} aria-label="Toggle fullscreen">Fullscreen</button>
+        <button type="button" className="ipman-playbar__pip" data-testid="pip-button" onClick={() => void pictureInPicture()} aria-label="Picture in Picture">PiP</button>
+        <button type="button" className="ipman-playbar__fullscreen" data-testid="fullscreen-button" onClick={() => void fullscreen()} aria-label="Toggle fullscreen">Fullscreen</button>
       </div>
       <details className="ipman-playbar__settings">
         <summary>Advanced</summary>

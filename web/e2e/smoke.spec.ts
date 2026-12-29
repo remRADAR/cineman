@@ -96,6 +96,20 @@ test('channel selection starts playback and reports time-to-first-frame', async 
   console.log(`TTFF (click -> first frame, local HLS, headless Chromium): ${ttffMs} ms`)
 })
 
+test('phone-sized player bar keeps PiP and fullscreen controls visible', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByTestId('channel-item').first().click()
+  await expect(page.getByTestId('now-playing')).toHaveText('E2E One')
+  await expect(page.getByTestId('pip-button')).toBeVisible()
+  await expect(page.getByTestId('fullscreen-button')).toBeVisible()
+  expect(await page.locator('meta[name="apple-mobile-web-app-capable"]').getAttribute('content')).toBe('yes')
+  const pipBox = await page.getByTestId('pip-button').boundingBox()
+  const fullscreenBox = await page.getByTestId('fullscreen-button').boundingBox()
+  expect(pipBox?.width).toBeGreaterThan(0)
+  expect(fullscreenBox?.width).toBeGreaterThan(0)
+})
+
 test('playlist import by file adds channels and survives reload', async ({ page }) => {
   await page.goto('/')
   const m3u = '#EXTM3U\n#EXTINF:-1 tvg-id="imp.one" group-title="Imported",Imported One\nhttp://127.0.0.1:4173/e2e/hls/index.m3u8\n'
