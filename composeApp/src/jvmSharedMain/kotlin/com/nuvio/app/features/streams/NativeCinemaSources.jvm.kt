@@ -51,14 +51,16 @@ actual object NativeCinemaSources {
     ): List<PluginRuntimeResult> {
         val scraper = scrapers.firstOrNull { it.id == providerId } ?: return emptyList()
         val isMovie = mediaType.equals("movie", ignoreCase = true)
-        return scraper.getStreams(
-            CinemaScrapeRequest(
-                tmdbId = tmdbId,
-                mediaType = if (isMovie) "movie" else "tv",
-                season = season ?: 1,
-                episode = episode ?: 1,
-            ),
-        )
+        return fetchCinemaProviderSafely {
+            scraper.getStreams(
+                CinemaScrapeRequest(
+                    tmdbId = tmdbId,
+                    mediaType = if (isMovie) "movie" else "tv",
+                    season = season ?: 1,
+                    episode = episode ?: 1,
+                ),
+            )
+        }
     }
 
     actual suspend fun isAnimeTmdb(tmdbId: String, mediaType: String): Boolean =
