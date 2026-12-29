@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Hls from 'hls.js'
-import { shouldUseHlsJs } from '../lib/playback'
+import { Player } from './Player'
+import type { PlaybackErrorInput } from '../lib/playbackRecovery'
 import type { TmdbDetail } from '../lib/tmdb'
 import { PlaybackBar } from './PlaybackBar'
 
@@ -109,6 +109,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
   const [selected, setSelected] = useState<{ url: string; label: string } | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const requestSequence = useRef(0)
+  const triedSourcesRef = useRef<Set<string>>(new Set())
 
   const mediaType = detail.mediaType === 'movie' ? 'movie' : 'series'
   const contentId = useMemo(() => `tmdb:${detail.id}`, [detail.id])
@@ -116,29 +117,6 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(addons))
   }, [addons])
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video || !selected) return
-    let hls: Hls | null = null
-    const isHls = new URL(selected.url).pathname.toLowerCase().endsWith('.m3u8')
-    if (shouldUseHlsJs(isHls, Hls.isSupported())) {
-      hls = new Hls({ enableWorker: true, backBufferLength: 30 })
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) setMessage(`Playback failed: ${data.details}`)
-      })
-      hls.loadSource(selected.url)
-      hls.attachMedia(video)
-    } else {
-      video.src = selected.url
-    }
-    video.play().catch(() => setMessage('Press Play in the player controls to begin playback.'))
-    return () => {
-      hls?.destroy()
-      video.removeAttribute('src')
-      video.load()
-    }
-  }, [selected])
 
   async function addAddon() {
     setBusy(true)
@@ -169,6 +147,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     setMessage('Checking built-in and connected sources…')
     setStreams([])
     setSelected(null)
+    triedSourcesRef.current.clear()
     const idCandidates = [contentId, String(detail.id)]
     const found: Array<{ addon: string; stream: StreamResult; url: string }> = []
     const failures: string[] = []
@@ -275,6 +254,20 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
     requestSequence.current += 1
   }, [])
 
+  const handlePlaybackError = useCallback((input: PlaybackErrorInput) => {
+    const failed = selected?.url
+    if (failed) triedSourcesRef.current.add(failed)
+    const next = streams.find((item) => !triedSourcesRef.current.has(item.url))
+    if (next) {
+      triedSourcesRef.current.add(next.url)
+      setMessage(`Source failed (${input.message}). Trying ${next.addon}…`)
+      setSelected({ url: next.url, label: next.stream.name || next.stream.title || next.addon })
+      return
+    }
+    setMessage(`Playback failed: ${input.message}. No untried source remains for this title and episode.`)
+    setSelected(null)
+  }, [selected, streams])
+
   return (
     <section className="cinema-playback" data-testid="cinema-playback">
       <div className="cinema-playback__heading">
@@ -292,14 +285,29 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
       {selected && (
         <div className="cinema-playback__player">
           <div className="cinema-playback__now">Now playing · {selected.label}</div>
-          <video ref={videoRef} playsInline preload="metadata" />
+          <Player
+            key={selected.url}
+            url={selected.url}
+            format={/\\.m3u8(\\?|$)/i.test(selected.url) ? 'hls' : 'progressive'}
+            videoRef={videoRef}
+            onFirstFrame={() => setMessage(`Playing · ${selected.label}`)}
+            onBufferingStart={() => setMessage('Buffering…')}
+            onBufferingEnd={() => setMessage(`Playing · ${selected.label}`)}
+            onProgress={() => undefined}
+            onError={handlePlaybackError}
+          />
           <PlaybackBar videoRef={videoRef} sourceKey={selected.url} label="Cinema playback options" />
         </div>
       )}
 
       <div className="cinema-playback__sources">
         {streams.map((item, index) => (
-          <button key={`${item.addon}-${index}-${item.url}`} onClick={() => setSelected({ url: item.url, label: item.stream.name || item.stream.title || item.addon })}>
+          <button key={`${item.addon}-${index}-${item.url}`} onClick={() => {
+            triedSourcesRef.current.clear()
+            triedSourcesRef.current.add(item.url)
+            setSelected({ url: item.url, label: item.stream.name || item.stream.title || item.addon })
+            setMessage(`Starting ${item.addon}…`)
+          }}>
             <span>{item.stream.name || item.stream.title || 'Play source'}</span>
             <small>{item.addon}{item.stream.description ? ` · ${item.stream.description}` : ''}</small>
           </button>
