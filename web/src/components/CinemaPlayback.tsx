@@ -288,7 +288,7 @@ export function CinemaPlayback({ detail }: { detail: TmdbDetail }) {
           <Player
             key={selected.url}
             url={selected.url}
-            format={/\\.m3u8(\\?|$)/i.test(selected.url) ? 'hls' : 'progressive'}
+            format={selected.url.toLowerCase().includes('.m3u8') ? 'hls' : 'progressive'}
             videoRef={videoRef}
             onFirstFrame={() => setMessage(`Playing · ${selected.label}`)}
             onBufferingStart={() => setMessage('Buffering…')}
