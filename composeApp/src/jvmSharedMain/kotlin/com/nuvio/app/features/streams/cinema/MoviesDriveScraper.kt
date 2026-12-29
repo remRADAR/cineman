@@ -11,7 +11,7 @@ import org.json.JSONObject
  */
 class MoviesDriveScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-moviesdrive"
-    override val name = "CinemaOS · MoviesDrive"
+    override val name = "iPMAN TV · MoviesDrive"
     override val description = "MoviesDrive direct MKV links via HubCloud"
     override val budgetMs = 26_000L
 
