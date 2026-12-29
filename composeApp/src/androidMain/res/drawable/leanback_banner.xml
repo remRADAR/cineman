@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="320dp" android:height="180dp" />
+            <solid android:color="#FF000000" />
+        </shape>
+    </item>
     <item
         android:drawable="@drawable/ipman_wordmark"
-        android:gravity="center"
-        android:width="320dp"
-        android:height="109dp" />
+        android:width="280dp"
+        android:height="95.45dp"
+        android:gravity="center" />
 </layer-list>
