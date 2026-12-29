@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -413,7 +412,7 @@ fun LiveTvScreen(
                 if (isWideTvLayout) {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 300.dp),
-                        modifier = Modifier.weight(1f).fillMaxWidth().focusGroup(),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
                         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
                     ) {
