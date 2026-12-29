@@ -45,7 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.foundation.focus.focusGroup
+import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -124,6 +124,7 @@ fun LiveTvScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val horizontalPadding = liveTvHorizontalPadding(maxWidth)
+        val isWideTvLayout = liveTvUsesWideLayout(maxWidth)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -409,7 +410,7 @@ fun LiveTvScreen(
                     Text("CHANNEL GUIDE", style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted)
                     Text("${visibleChannels.size} channels", style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
                 }
-                if (liveTvUsesWideLayout(maxWidth)) {
+                if (isWideTvLayout) {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 300.dp),
                         modifier = Modifier.weight(1f).fillMaxWidth().focusGroup(),
