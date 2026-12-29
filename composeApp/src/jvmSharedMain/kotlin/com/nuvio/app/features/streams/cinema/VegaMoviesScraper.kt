@@ -11,7 +11,7 @@ import org.json.JSONObject
  */
 class VegaMoviesScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-vegamovies"
-    override val name = "CinemaOS · VegaMovies"
+    override val name = "iPMAN TV · VegaMovies"
     override val description = "VegaMovies direct MKV links"
     override val budgetMs = 24_000L
 
