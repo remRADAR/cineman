@@ -15,6 +15,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 /** Verifies the actual Android package exposes its iPMAN TV Leanback entry point and Cinema sources. */
 @RunWith(AndroidJUnit4::class)
@@ -36,7 +37,11 @@ class AndroidTvLauncherSmokeTest {
             assertFalse("The iPMAN TV launcher activity immediately finished.", activity.isFinishing)
             assertEquals("iPMAN TV", context.applicationInfo.loadLabel(context.packageManager).toString())
             assertEquals(Color.BLACK, context.getColor(R.color.app_icon_background))
-            assertNotNull(context.getDrawable(R.drawable.leanback_banner))
+            val banner = context.getDrawable(R.drawable.leanback_banner)
+            assertNotNull(banner)
+            assertTrue("The Android TV banner must be 16:9.", abs(
+                banner!!.intrinsicWidth.toFloat() / banner.intrinsicHeight - (16f / 9f),
+            ) < 0.02f)
             assertNotNull(context.getDrawable(R.drawable.ipman_icon))
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.finish() }
