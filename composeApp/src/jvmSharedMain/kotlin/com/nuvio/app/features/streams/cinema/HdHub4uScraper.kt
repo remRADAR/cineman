@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 class HdHub4uScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-hdhub4u"
-    override val name = "CinemaOS · HDhub4u"
+    override val name = "iPMAN TV · HDhub4u"
     override val description = "HDhub4u Hindi / English dual audio MKV via HubCloud"
     override val budgetMs = 26_000L
 
