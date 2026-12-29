@@ -195,19 +195,22 @@ async function mapLimit(items, limit, mapper) {
 async function getJson(url, timeoutMs = REQUEST_TIMEOUT_MS) {
   let lastError;
   for (let attempt = 0; attempt < 3; attempt += 1) {
+    let response;
     try {
-      const response = await fetch(url, {
+      response = await fetch(url, {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (response.ok) return response.json();
-      lastError = new Error("provider_engine_http_" + response.status);
-      if (![502, 503, 504].includes(response.status)) throw lastError;
     } catch (error) {
       lastError = error;
       if (attempt === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      continue;
     }
-    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 5_000));
+    if (response.ok) return response.json();
+    lastError = new Error("provider_engine_http_" + response.status);
+    if (![502, 503, 504].includes(response.status) || attempt === 2) throw lastError;
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
   }
   throw lastError || new Error("provider_engine_unavailable");
 }
