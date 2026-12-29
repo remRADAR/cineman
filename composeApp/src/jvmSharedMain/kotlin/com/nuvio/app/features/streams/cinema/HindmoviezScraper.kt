@@ -9,7 +9,7 @@ import java.net.URLDecoder
  */
 class HindmoviezScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-hindmoviez"
-    override val name = "CinemaOS · Hindmoviez"
+    override val name = "iPMAN TV · Hindmoviez"
     override val description = "Hindmoviez Hindi / English dual audio MKV"
     override val budgetMs = 24_000L
 
