@@ -37,14 +37,29 @@ class LiveTvPlaybackCoordinator(
 
     val state: ZapState get() = guard.currentState
 
+    private fun finishPendingSession(failureReason: String? = null) {
+        val sessionId = pendingSessionId ?: return
+        if (failureReason != null) telemetry.onFailure(sessionId, failureReason)
+        telemetry.endSession(sessionId)
+        pendingSessionId = null
+    }
+
+    private fun finishCurrentSession() {
+        val sessionId = currentSessionId ?: return
+        telemetry.endSession(sessionId)
+        currentSessionId = null
+    }
+
+    private fun finishStalePendingSession(sessionId: Long) {
+        if (pendingSessionId == sessionId) finishPendingSession("superseded")
+    }
+
     fun select(channel: LiveTvChannel, alternates: List<StreamSource> = emptyList()) {
+        finishPendingSession("superseded")
         val startType = if (currentChannel == null) PlaybackStartType.COLD else PlaybackStartType.WARM
         val sessionId = telemetry.startSession(startType)
         telemetry.onSelection(sessionId)
         pendingSessionId = sessionId
-        triedSources.clear()
-        recoveryAttempts = 0
-        currentSources = channel.toStreamSources(alternates)
         inFlight?.cancel()
         val token = guard.select(channel.id)
         inFlight = scope.launch {
@@ -52,11 +67,17 @@ class LiveTvPlaybackCoordinator(
             when (result) {
                 is RouteResult.Routed -> {
                     if (!guard.commit(token)) {
-                        telemetry.onFailure(sessionId, "superseded")
-                        telemetry.endSession(sessionId)
+                        finishStalePendingSession(sessionId)
                         return@launch
                     }
+                    currentSources = channel.toStreamSources(alternates)
+                    triedSources.clear()
+                    recoveryAttempts = 0
                     telemetry.onRouteResolved(sessionId, result.resolveMs)
+                    val previousSessionId = currentSessionId
+                    if (previousSessionId != null && previousSessionId != sessionId) {
+                        telemetry.endSession(previousSessionId)
+                    }
                     currentChannel = channel
                     currentSessionId = sessionId
                     currentSourceUrl = result.source.url
@@ -68,8 +89,10 @@ class LiveTvPlaybackCoordinator(
                     if (guard.fail(token, result.reason)) {
                         telemetry.onFailure(sessionId, result.reason)
                         telemetry.endSession(sessionId)
-                        pendingSessionId = null
+                        if (pendingSessionId == sessionId) pendingSessionId = null
                         onFailed(channel, result.reason)
+                    } else {
+                        finishStalePendingSession(sessionId)
                     }
                 }
             }
@@ -107,18 +130,25 @@ class LiveTvPlaybackCoordinator(
         telemetry.onFailure(sessionId, reason)
         val failedUrl = currentSourceUrl
         if (failedUrl != null) {
-            router.recordPlaybackOutcome(failedUrl, success = false, atMs = nowMs())
+            router.recordPlaybackOutcome(failedUrl, success = false, atMs = nowMs(), permanent = failure.permanent)
             triedSources += failedUrl
         }
-        val channel = currentChannel ?: return
+        if (pendingSessionId != null) {
+            finishCurrentSession()
+            return
+        }
+        val channel = currentChannel ?: run {
+            finishCurrentSession()
+            return
+        }
         if (recoveryAttempts >= maxRecoveryAttempts) {
-            telemetry.endSession(sessionId)
+            finishCurrentSession()
             onFailed(channel, failure.reason)
             return
         }
         val remaining = currentSources.filter { it.url !in triedSources }
         if (remaining.isEmpty()) {
-            telemetry.endSession(sessionId)
+            finishCurrentSession()
             onFailed(channel, failure.reason)
             return
         }
@@ -137,7 +167,7 @@ class LiveTvPlaybackCoordinator(
                 }
                 is RouteResult.Failed -> {
                     if (guard.fail(token, result.reason)) {
-                        telemetry.endSession(sessionId)
+                        finishCurrentSession()
                         onFailed(channel, result.reason)
                     }
                 }
@@ -154,15 +184,15 @@ class LiveTvPlaybackCoordinator(
     }
 
     fun endCurrentSession() {
-        currentSessionId?.let { telemetry.endSession(it) }
-        currentSessionId = null
+        finishCurrentSession()
     }
 
     fun cancel() {
         inFlight?.cancel()
         inFlight = null
         guard.cancelPending()
-        pendingSessionId?.let { telemetry.endSession(it) }
-        pendingSessionId = null
+        val hadPendingSession = pendingSessionId != null
+        finishPendingSession()
+        if (!hadPendingSession) finishCurrentSession()
     }
 }

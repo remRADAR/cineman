@@ -134,9 +134,11 @@ class StreamRouter(
      * Records a real playback outcome for a source the router handed out. A failed
      * playback also drops the cached route so the next selection re-resolves.
      */
-    fun recordPlaybackOutcome(url: String, success: Boolean, atMs: Long) {
+    fun recordPlaybackOutcome(url: String, success: Boolean, atMs: Long, permanent: Boolean = false) {
         if (success) {
             healthStore.recordSuccess(url, 0L, atMs)
+        } else if (permanent) {
+            healthStore.markPermanentlyInvalid(url, atMs)
         } else {
             healthStore.recordFailure(url, atMs)
         }

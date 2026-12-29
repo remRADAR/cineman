@@ -48,8 +48,20 @@ export interface PlaybackErrorInput {
 }
 
 const REGION_RE = /geo[- ]?block|not available in your (country|region)|regional restriction|outside .* region/i
+const MANIFEST_RE = /manifest/i
+const SEGMENT_RE = /segment|frag/i
+const DECODER_RE = /decod|MEDIA_ERR_DECODE/i
+const AUDIO_RE = /audio/i
+const STALL_RE = /stall|buffer|rebuffer/i
 const AUTH_RE = /401|unauthori[sz]ed|forbidden|token expired|signature expired/i
 const EXPIRED_RE = /expired|stale|no longer valid/i
+const EXPIRED_URL_RE = /url|uri|source|stream|HTTP 403|\b403\b/i
+const HTTP_403_RE = /HTTP 403|\b403\b/i
+const HTTP_404_RE = /HTTP 404|\b404\b/i
+const HTTP_429_RE = /HTTP 429|\b429\b/i
+const HTTP_5XX_RE = /HTTP 5\d\d/i
+const TIMEOUT_RE = /timeout|timed out/i
+const NETWORK_RE = /network|MEDIA_ERR_NETWORK/i
 
 /** Classify a player failure into a recovery decision. */
 export function classifyPlaybackError(input: PlaybackErrorInput): PlaybackFailure {
@@ -57,47 +69,51 @@ export function classifyPlaybackError(input: PlaybackErrorInput): PlaybackFailur
   const details = input.hlsDetails ?? ''
   const status = input.httpStatus ?? null
   const text = `${message} ${details}`
+  const has403 = status === 403 || HTTP_403_RE.test(text)
 
   if (REGION_RE.test(text)) {
     return { kind: 'regional_restriction', retryable: false, permanent: true, reason: 'Restricted in this region' }
   }
-  if (status === 403 || /HTTP 403|403/.test(text)) {
-    if (EXPIRED_RE.test(text)) {
-      return { kind: 'expired_url', retryable: true, permanent: false, reason: 'Stream URL expired' }
-    }
-    return { kind: 'http_403', retryable: false, permanent: true, reason: 'Source refused access (HTTP 403)' }
-  }
-  if (status === 404 || /HTTP 404|404/.test(text)) {
-    return { kind: 'http_404', retryable: false, permanent: true, reason: 'Source not found (HTTP 404)' }
-  }
-  if (status === 429 || /HTTP 429|429/.test(text)) {
-    return { kind: 'http_429', retryable: true, permanent: false, reason: 'Source is rate limiting (HTTP 429)' }
-  }
-  if ((status !== null && status >= 500) || /HTTP 5\d\d/.test(text)) {
-    return { kind: 'http_5xx', retryable: true, permanent: false, reason: 'Source server error' }
-  }
-  if (AUTH_RE.test(text)) {
-    return { kind: 'auth', retryable: false, permanent: true, reason: 'Source requires authentication' }
-  }
-  if (input.timedOut || /timeout|timed out/i.test(text)) {
-    return { kind: 'startup_timeout', retryable: true, permanent: false, reason: 'Stream did not start in time' }
-  }
-  if (/manifest/i.test(text)) {
+  if (MANIFEST_RE.test(text)) {
     return { kind: 'manifest_error', retryable: true, permanent: false, reason: 'Stream manifest could not be loaded' }
   }
-  if (/segment|frag/i.test(text)) {
+  if (SEGMENT_RE.test(text)) {
     return { kind: 'segment_error', retryable: true, permanent: false, reason: 'Media segment could not be loaded' }
   }
-  if (/decod|MEDIA_ERR_DECODE/i.test(text) || input.mediaErrorCode === 3) {
+  if (DECODER_RE.test(text) || input.mediaErrorCode === 3) {
     return { kind: 'decoder_error', retryable: true, permanent: false, reason: 'This device could not decode the stream' }
   }
-  if (/audio/i.test(text)) {
+  if (AUDIO_RE.test(text)) {
     return { kind: 'audio_error', retryable: true, permanent: false, reason: 'Audio could not be initialised' }
   }
-  if (/stall|buffer/i.test(text)) {
+  if (STALL_RE.test(text)) {
     return { kind: 'stall', retryable: true, permanent: false, reason: 'Playback stalled' }
   }
-  if (input.mediaErrorCode === 2 || /network|MEDIA_ERR_NETWORK/i.test(text)) {
+  if (EXPIRED_RE.test(text) && (EXPIRED_URL_RE.test(text) || has403)) {
+    return { kind: 'expired_url', retryable: true, permanent: false, reason: 'Stream URL expired' }
+  }
+  if (has403) {
+    return { kind: 'http_403', retryable: false, permanent: true, reason: 'Source refused access (HTTP 403)' }
+  }
+  if (status === 401 || AUTH_RE.test(text)) {
+    return { kind: 'auth', retryable: false, permanent: true, reason: 'Source requires authentication' }
+  }
+  if (status === 404 || HTTP_404_RE.test(text)) {
+    return { kind: 'http_404', retryable: false, permanent: true, reason: 'Source not found (HTTP 404)' }
+  }
+  if (status === 429 || HTTP_429_RE.test(text)) {
+    return { kind: 'http_429', retryable: true, permanent: false, reason: 'Source is rate limiting (HTTP 429)' }
+  }
+  if ((status !== null && status >= 500) || HTTP_5XX_RE.test(text)) {
+    return { kind: 'http_5xx', retryable: true, permanent: false, reason: 'Source server error' }
+  }
+  if (EXPIRED_RE.test(text)) {
+    return { kind: 'expired_url', retryable: true, permanent: false, reason: 'Stream URL expired' }
+  }
+  if (input.timedOut || TIMEOUT_RE.test(text)) {
+    return { kind: 'startup_timeout', retryable: true, permanent: false, reason: 'Stream did not start in time' }
+  }
+  if (input.mediaErrorCode === 2 || NETWORK_RE.test(text)) {
     return { kind: 'network', retryable: true, permanent: false, reason: 'Network interruption' }
   }
   if (input.mediaErrorCode === 4) {
@@ -151,7 +167,7 @@ export class PlaybackRecoveryController {
     const failure = classifyPlaybackError(input)
     this.lastFailure = failure
     this.tried.add(failedUrl)
-    this.router.recordPlaybackOutcome(failedUrl, false, failure.kind)
+    this.router.recordPlaybackOutcome(failedUrl, false, failure.kind, failure.permanent)
 
     if (this.attempts >= this.policy.maxRecoveryAttempts) {
       return { route: null, attempts: this.attempts, exhausted: true, lastFailure: failure }

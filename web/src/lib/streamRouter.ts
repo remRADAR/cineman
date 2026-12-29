@@ -223,16 +223,23 @@ export class StreamRouter {
 
   recordPermanent(url: string): void {
     const h = this.healthOf(url)
-    this.health.set(url, { ...h, failures: h.failures + 1, permanentlyInvalid: true, lastFailureAt: this.now() })
+    this.health.set(url, {
+      ...h,
+      failures: h.failures + 1,
+      consecutiveFailures: h.consecutiveFailures + 1,
+      permanentlyInvalid: true,
+      lastFailureAt: this.now(),
+    })
     this.invalidateFor(url)
   }
 
   /** Playback outcome from the player: failure invalidates the cached route. */
-  recordPlaybackOutcome(url: string, ok: boolean, failureKind?: string): void {
+  recordPlaybackOutcome(url: string, ok: boolean, failureKind?: string, permanent = false): void {
     if (ok) {
       this.recordSuccess(url, this.healthOf(url).lastLatencyMs ?? 0)
     } else {
-      this.recordFailure(url)
+      if (permanent) this.recordPermanent(url)
+      else this.recordFailure(url)
       if (failureKind) {
         const h = this.healthOf(url)
         this.health.set(url, { ...h, lastFailureKind: failureKind })
