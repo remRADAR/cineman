@@ -15,4 +15,4 @@ internal fun liveTvHorizontalPadding(maxWidth: Dp): Dp =
     desktopPageHorizontalPaddingForWidth(maxWidth.value)
 
 /** Switch to a spacious card grid on television and wide-screen viewports. */
-internal fun liveTvUsesWideLayout(maxWidth: Dp): Boolean = maxWidth >= 900.dp
+internal fun liveTvUsesWideLayout(maxWidth: Dp): Boolean = maxWidth >= 800.dp
