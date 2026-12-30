@@ -61,3 +61,5 @@ jobs:
 # Launcher asset generation is intentionally scoped to the branding release branch.
 
 # Run generation after workflow is enabled on the default branch.
+
+# Build verification trigger after launcher resource generation.
