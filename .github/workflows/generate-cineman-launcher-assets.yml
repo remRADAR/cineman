@@ -57,3 +57,5 @@ jobs:
           git add composeApp/src/androidMain/res
           git diff --cached --quiet || git commit -m "Replace legacy Android launcher artwork with refined iPMAN logo"
           git push origin HEAD:feat/cineman-refined-branding
+
+# Launcher asset generation is intentionally scoped to the branding release branch.
