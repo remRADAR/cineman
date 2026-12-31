@@ -1,3 +1,4 @@
+# Re-run Android TV package validation after launcher resource conflict repair.
 name: Android TV Package Contract and iPMan Restream Validation
 
 on:
