@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 
+import { readFile } from "node:fs/promises";
+
 /**
- * Smoke-test a small sample of iPMan's published live stream source URLs.
+ * Smoke-test a small sample of iPMAN TV's published live stream source URLs.
  * Never prints stream URLs because providers may use signed or credential-bearing links.
+ *
+ * The sample is drawn from the checked-in catalogue snapshot at
+ * web/public/channels-snapshot.json so CI verifies this repository's own
+ * channel data rather than an external snapshot.
  */
 
-const SNAPSHOT_URL =
-  "https://raw.githubusercontent.com/remRADAR/iPMan/main/public/channels-snapshot.json";
+const SNAPSHOT_PATH = new URL("../web/public/channels-snapshot.json", import.meta.url);
 const USER_AGENT =
   "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36";
 const TIMEOUT_MS = 10000;
@@ -123,16 +128,19 @@ async function probeChannel(channel) {
   }
 }
 
-const response = await request(SNAPSHOT_URL);
-if (!response.ok) throw new Error(`iPMan source snapshot HTTP ${response.status}`);
-const snapshot = await response.json();
+let snapshot;
+try {
+  snapshot = JSON.parse(await readFile(SNAPSHOT_PATH, "utf8"));
+} catch (error) {
+  throw new Error(`Unable to read the checked-in channel snapshot web/public/channels-snapshot.json: ${error.message}`);
+}
 const channels = Array.isArray(snapshot.channels) ? snapshot.channels : [];
 const verifiedIds = new Set(snapshot.verifiedLiveChannelIds || []);
 const candidates = channels.filter((channel) => verifiedIds.has(channel.id) && /^https?:\/\//i.test(channel.url));
 const sample = (candidates.length ? candidates : channels.filter((channel) => /^https?:\/\//i.test(channel.url)))
   .slice(0, SAMPLE_SIZE);
 
-if (!sample.length) throw new Error("The iPMan source snapshot contained no HTTP stream candidates.");
+if (!sample.length) throw new Error("The iPMAN TV channel snapshot contained no HTTP stream candidates.");
 
 const results = await Promise.all(sample.map(async (channel) => ({
   name: channel.name || "Unnamed channel",
@@ -143,7 +151,7 @@ for (const result of results) {
   console.log(`${result.ok ? "PASS" : "FAIL"} | ${result.name} | ${result.reason}`);
 }
 const passed = results.filter((result) => result.ok).length;
-console.log(`iPMan restream smoke test: ${passed}/${results.length} reachable source streams.`);
+console.log(`iPMAN TV stream smoke test: ${passed}/${results.length} reachable source streams.`);
 if (passed === 0) {
-  throw new Error("No sampled iPMan source streams could be reached from this runner.");
+  throw new Error("No sampled iPMAN TV source streams could be reached from this runner.");
 }
